@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Small-size variant: no globe, no orbit, larger mark, thicker key.
+       Used for 16-32px so the silhouette survives the downscale. -->
+  <defs>
+    <linearGradient id="tileS" x1="0.05" y1="0" x2="0.95" y2="1">
+      <stop offset="0%" stop-color="#2C7CFC"/>
+      <stop offset="52%" stop-color="#1B3FB0"/>
+      <stop offset="100%" stop-color="#6C2BD9"/>
+    </linearGradient>
+    <linearGradient id="shieldS" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#6FEEFF"/>
+      <stop offset="45%" stop-color="#2E9BF0"/>
+      <stop offset="100%" stop-color="#173A96"/>
+    </linearGradient>
+    <linearGradient id="rimS" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9BF2FF"/>
+      <stop offset="55%" stop-color="#4FB4FF"/>
+      <stop offset="100%" stop-color="#C77BFF"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M16 2 H48 A14 14 0 0 1 62 16 V48 A14 14 0 0 1 48 62 H16 A14 14 0 0 1 2 48 V16 A14 14 0 0 1 16 2 Z"
+        fill="url(#tileS)"/>
+  <path d="M16 2 H48 A14 14 0 0 1 62 16 V48 A14 14 0 0 1 48 62 H16 A14 14 0 0 1 2 48 V16 A14 14 0 0 1 16 2 Z"
+        fill="none" stroke="url(#rimS)" stroke-width="1.8"/>
+
+  <!-- shield, pushed out to the safe area -->
+  <path d="M32 9 C38 13.6 45.2 16 53 17.4 V31 C53 44 44 50.5 32 56 C20 50.5 11 44 11 31 V17.4 C18.8 16 26 13.6 32 9 Z"
+        fill="url(#shieldS)"/>
+
+  <!-- key: single wide tooth so it survives 16px -->
+  <path fill="#FFFFFF" fill-rule="evenodd"
+        d="M32 20 A7 7 0 1 1 31.97 20 Z M32 24.4 A2.6 2.6 0 1 0 32.03 24.4 Z"/>
+  <rect x="29.6" y="33" width="4.8" height="17" rx="1.9" fill="#FFFFFF"/>
+  <rect x="33.8" y="42" width="6.6" height="5.2" rx="1.8" fill="#FFFFFF"/>
+</svg>
