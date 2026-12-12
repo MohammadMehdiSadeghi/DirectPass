@@ -87,6 +87,8 @@ def run_gui_checks(win):
         check("aurora_sparkline_rendered", dom["bodyClass"] in ("on", "off") and dom["sparkD"].startswith("M"), dom)
         no_island = win.evaluate_js("document.getElementById('island') === null && document.querySelectorAll('.rz').length === 8")
         check("no_island_and_8_resize_handles", no_island is True, no_island)
+        logo_ok = win.evaluate_js("(() => { const i = document.querySelector('.logo img'); return i ? { complete: i.complete, w: i.naturalWidth, h: i.naturalHeight } : { complete: false, w: 0 }; })()")
+        check("brand_logo_loaded", logo_ok.get("complete") and logo_ok.get("w", 0) > 0, logo_ok)
         power_h = win.evaluate_js("document.querySelector('.power').getBoundingClientRect().height")
         check("power_card_not_collapsed", power_h >= 240, power_h)
 
