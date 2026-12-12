@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DirectPass — دایرکت‌پس</title>
+<link rel="icon" href="icon.svg">
+<style>
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/PlusJakartaSans.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url('fonts/JetBrainsMono.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  --bg: #070d16;
+  --mint: #35c9ef;
+  --mint2: #1490c4;
+  --violet: #5aa8f0;
+  --violet2: #2f6fd0;
+  --blue: #7cc7ff;
+  --amber: #8fa9c2;
+  --rose: #6fa6d8;
+  --t1: rgba(248,252,255,.96);
+  --t2: rgba(214,230,244,.72);
+  --t3: rgba(214,230,244,.46);
+  --glass: linear-gradient(155deg,rgba(214,236,255,.11),rgba(190,220,255,.028) 55%,rgba(214,236,255,.055));
+  --line: rgba(255,255,255,.10);
+  --r-xl: 24px;
+  --r-lg: 18px;
+  --r-md: 13px;
+  --font: 'Plus Jakarta Sans', 'Vazirmatn', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+}
+[dir=rtl] { --font: 'Vazirmatn', 'Plus Jakarta Sans', system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; width: 100%; }
+body {
+  background: var(--bg);
+  background-image: radial-gradient(120% 95% at 50% -12%, #10263c 0%, #0a1524 46%, #060a11 100%);
+  color: var(--t1);
+  font-family: var(--font);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  font-size: 13px;
+  user-select: none;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+
+/* ---------- network blue: one hue family, a few tones ---------- */
+.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(105px); mix-blend-mode: screen; transition: opacity 1.2s; }
+.b1 { width: 620px; height: 620px; left: -180px; top: -210px; background: #2563b0; opacity: .34; animation: float1 24s ease-in-out infinite; }
+.b2 { width: 600px; height: 600px; right: -180px; bottom: -220px; background: #2f9bd0; opacity: .24; animation: float2 28s ease-in-out infinite; }
+.b3 { width: 460px; height: 460px; left: 32%; top: 24%; background: #12507f; opacity: .22; animation: float3 32s ease-in-out infinite; }
+.b4 { width: 320px; height: 320px; right: 16%; top: -70px; background: #8fd8ff; opacity: .10; animation: float2 36s ease-in-out infinite reverse; }
+.aurora::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(130% 85% at 50% -18%, rgba(150,205,255,.10), rgba(150,205,255,0) 66%);
+}
+body.off .b2 { opacity: .16; }
+body.off .b1 { opacity: .26; }
+body.off .b3 { opacity: .16; }
+@keyframes float1 { 50% { transform: translate(140px,100px) scale(1.1); } }
+@keyframes float2 { 50% { transform: translate(-120px,-80px) scale(1.06); } }
+@keyframes float3 { 50% { transform: translate(-100px,70px) scale(.92); } }
+.grain {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .018;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- 8-edge resize handles for frameless window ---------- */
+.rz { position: fixed; z-index: 999; }
+.rz-n { top: 0; left: 14px; right: 14px; height: 6px; cursor: ns-resize; }
+.rz-s { bottom: 0; left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+.rz-w { top: 14px; bottom: 14px; left: 0; width: 7px; cursor: ew-resize; }
+.rz-e { top: 14px; bottom: 14px; right: 0; width: 7px; cursor: ew-resize; }
+.rz-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.rz-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.rz-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.rz-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+
+/* ---------- glass primitive ---------- */
+.glass {
+  position: relative;
+  background: var(--glass);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border-radius: var(--r-xl);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 -1px 0 rgba(255,255,255,.04), inset 0 0 0 1px rgba(255,255,255,.07), 0 20px 50px -20px rgba(0,0,0,.6);
+}
+.glass::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(140deg,rgba(255,255,255,.34),rgba(255,255,255,.05) 30%,rgba(255,255,255,0) 60%,rgba(255,255,255,.16));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.app {
+  position: relative; z-index: 2;
+  width: 100%; height: 100vh;
+  display: grid; grid-template-rows: 34px auto 1fr;
+  overflow: hidden;
+}
+
+/* ---------- title bar ---------- */
+.titlebar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 8px 0 16px;
+  color: var(--t3); font-size: 12px; cursor: default;
+}
+[dir=rtl] .titlebar { padding: 0 16px 0 8px; }
+.titlebar .ttl { display: flex; gap: 8px; align-items: center; letter-spacing: .02em; pointer-events: none; }
+.titlebar .ttl i { width: 8px; height: 8px; border-radius: 3px; background: linear-gradient(135deg,var(--mint),var(--violet)); }
+.winbtns { display: flex; }
+.winbtns button { width: 42px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--t2); transition: .18s; }
+.winbtns button:hover { background: rgba(255,255,255,.09); }
+.winbtns button.x:hover { background: #e5484d; color: #fff; }
+
+/* ---------- header ---------- */
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px clamp(12px, 2vw, 22px) 14px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.logo {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; position: relative; flex: none;
+  background: linear-gradient(145deg,rgba(72,176,255,.95),rgba(24,96,178,.95));
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.5), inset 0 -6px 12px rgba(0,0,0,.3), 0 8px 24px -6px rgba(59,160,245,.4);
+}
+.logo::after {
+  content: ""; position: absolute; inset: 2px 6px auto; height: 45%;
+  border-radius: 12px 12px 20px 20px;
+  background: linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,0));
+}
+.brand h1 { font-size: clamp(17px, 1.8vw, 20px); font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+[dir=rtl] .brand h1 { letter-spacing: 0; }
+.brand p { color: var(--t2); font-size: 12px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.state-pill {
+  font-size: 11px; font-weight: 700; padding: 3px 10px 3px 8px; border-radius: 99px;
+  display: inline-flex; align-items: center; gap: 6px; letter-spacing: .02em; transition: .4s;
+}
+[dir=rtl] .state-pill { letter-spacing: 0; padding: 3px 8px 3px 10px; }
+.state-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+body.on .state-pill { color: var(--mint); background: rgba(60,240,184,.12); box-shadow: inset 0 0 0 1px rgba(60,240,184,.3); }
+body.off .state-pill { color: var(--amber); background: rgba(255,197,107,.1); box-shadow: inset 0 0 0 1px rgba(255,197,107,.28); }
+body.on .state-pill i { animation: pulse 1.6s infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+
+.actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.btn {
+  height: 36px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 600; font-size: 12.5px; white-space: nowrap;
+  background: linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));
+  backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.1), 0 8px 20px -10px rgba(0,0,0,.5);
+  transition: transform .2s, background .2s;
+}
+.btn:hover { background: linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.06)); }
+.btn:active { transform: scale(.96); }
+.btn:disabled { opacity: .6; cursor: wait; }
+.btn.icon { width: 36px; padding: 0; justify-content: center; }
+.btn svg { flex: none; }
+.btn.spin svg { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.lang {
+  display: flex; padding: 3px; border-radius: 12px; height: 36px;
+  background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); position: relative;
+}
+.lang button { position: relative; z-index: 1; width: 38px; border-radius: 9px; font-weight: 700; font-size: 11.5px; color: var(--t3); transition: color .3s; }
+.lang button.on { color: var(--t1); }
+.lang .knob {
+  position: absolute; top: 3px; bottom: 3px; width: 38px; border-radius: 9px;
+  background: linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.08));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(0,0,0,.3);
+  transition: inset-inline-start .4s cubic-bezier(.5,1.6,.4,1);
+  inset-inline-start: 3px;
+}
+.lang.fa .knob { inset-inline-start: 41px; }
+
+/* ---------- main responsive grid ---------- */
+main {
+  display: grid;
+  grid-template-columns: clamp(305px, 31vw, 385px) 1fr;
+  gap: clamp(10px, 1.5vw, 18px);
+  padding: 0 clamp(12px, 2vw, 22px) clamp(12px, 2vw, 22px);
+  min-height: 0; min-width: 0;
+}
+.col { display: flex; flex-direction: column; gap: 9px; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+.col::-webkit-scrollbar { width: 6px; }
+.col::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 3px; }
+.col::-webkit-scrollbar-track { background: transparent; }
+.col > * { flex: 0 0 auto; }
+
+.card { padding: clamp(10px, 1.2vw, 13px); }
+.card-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; gap: 8px; }
+.eyebrow {
+  font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--t3);
+  font-weight: 700; display: flex; align-items: center; gap: 8px;
+}
+[dir=rtl] .eyebrow { letter-spacing: 0; font-size: 12px; }
+.eyebrow b {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px;
+  background: rgba(255,255,255,.1); color: var(--t1); font-size: 10px; letter-spacing: 0;
+}
+.tag { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }
+.tag.v { color: var(--violet); background: rgba(160,140,255,.13); box-shadow: inset 0 0 0 1px rgba(160,140,255,.3); }
+.tag.m { color: var(--mint); background: rgba(60,240,184,.1); box-shadow: inset 0 0 0 1px rgba(60,240,184,.28); }
+
+/* ---------- power card ---------- */
+.power { padding: clamp(12px, 1.4vw, 16px); overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 60px -22px rgba(64,146,235,.45), inset 0 -30px 70px -50px rgba(53,201,239,.4), inset 0 0 0 1px rgba(255,255,255,.08), 0 20px 50px -20px rgba(0,0,0,.6);
+}
+.power-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.power-title { font-size: clamp(18px, 2vw, 22px); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; min-width: 0; }
+[dir=rtl] .power-title { letter-spacing: 0; font-size: clamp(17px, 1.8vw, 20px); }
+.power-title span { display: block; font-size: 12px; font-weight: 500; color: var(--t2); letter-spacing: 0; margin-top: 5px; }
+.power-title em { font-style: normal; transition: color .5s; }
+body.on .power-title em { color: var(--mint); }
+body.off .power-title em { color: var(--amber); }
+
+/* liquid switch */
+.lswitch {
+  width: 72px; height: 40px; border-radius: 99px; position: relative; flex: none; transition: background .5s; overflow: hidden;
+  background: rgba(255,255,255,.08); box-shadow: inset 0 2px 6px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.12);
+}
+body.on .lswitch { background: linear-gradient(90deg,var(--mint2),var(--mint)); box-shadow: inset 0 2px 6px rgba(0,0,0,.2), 0 0 24px -4px rgba(60,240,184,.55); }
+.lswitch .k {
+  position: absolute; top: 5px; inset-inline-start: 5px; width: 30px; height: 30px; border-radius: 99px;
+  background: radial-gradient(120% 90% at 30% 20%,#fff,#dfe6f5 60%,#b9c3d9);
+  box-shadow: 0 4px 10px rgba(0,0,0,.35), inset 0 -2px 4px rgba(0,0,0,.12);
+  transition: inset-inline-start .5s cubic-bezier(.45,1.7,.4,1), width .22s;
+}
+.lswitch:active .k { width: 36px; }
+body.on .lswitch .k { inset-inline-start: 37px; }
+body.on .lswitch:active .k { inset-inline-start: 31px; }
+
+.route { position: relative; margin: 6px -4px 2px; height: clamp(58px, 7.6vh, 80px); }
+.route svg { width: 100%; height: 100%; overflow: visible; }
+[dir=rtl] .route svg { transform: scaleX(-1); }
+.flow { stroke-dasharray: 3 10; stroke-linecap: round; animation: flow 1.1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -26; } }
+.p-direct { transition: opacity .6s; }
+body.off .p-direct { opacity: .12; }
+body.off .flow.d { animation-play-state: paused; }
+.node {
+  position: absolute; display: grid; place-items: center; border-radius: 14px; transform: translate(-50%,-50%);
+  background: linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05));
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.12), 0 10px 24px -8px rgba(0,0,0,.6);
+}
+[dir=rtl] .node { transform: translate(50%,-50%); }
+.node.pc { width: 46px; height: 46px; inset-inline-start: 9%; top: 50%; }
+.node.vpn { width: 36px; height: 36px; inset-inline-start: 91%; top: 17%; color: var(--violet); }
+.node.dir { width: 36px; height: 36px; inset-inline-start: 91%; top: 83%; color: var(--mint); transition: opacity .6s; }
+body.off .node.dir { opacity: .4; }
+.node.vpn::after, .node.dir::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 18px; border: 1px solid currentColor;
+  opacity: .32; animation: ring 2.4s ease-out infinite;
+}
+body.off .node.dir::after { display: none; }
+@keyframes ring { from { transform: scale(.85); opacity: .45; } to { transform: scale(1.32); opacity: 0; } }
+.rlabel { position: absolute; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--t3);
+  background: rgba(9,16,26,.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: 1px 7px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); pointer-events: none; }
+[dir=rtl] .rlabel { letter-spacing: 0; font-size: 11px; }
+.rlabel.l1 { inset-inline-start: 44%; top: 1%; }
+.rlabel.l2 { inset-inline-start: 44%; bottom: 1%; }
+
+.ips { display: grid; gap: 5px; margin-top: 6px; }
+.ip {
+  display: flex; align-items: center; gap: 8px; padding: 6px 9px; border-radius: 11px;
+  background: rgba(0,0,0,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); transition: .4s;
+}
+.ip .dot { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; flex: none; }
+.ip.v .dot { background: rgba(160,140,255,.16); color: var(--violet); }
+.ip.d .dot { background: rgba(60,240,184,.14); color: var(--mint); }
+.ip small { display: block; font-size: 10.5px; color: var(--t3); font-weight: 600; }
+.ip code { font-family: var(--mono); font-size: 13.5px; font-weight: 600; letter-spacing: .02em; direction: ltr; unicode-bidi: embed; display: inline-block; }
+.ip .copy { margin-inline-start: auto; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: var(--t3); transition: .2s; }
+.ip .copy:hover { background: rgba(255,255,255,.08); color: var(--t1); }
+body.off .ip.d { opacity: .5; }
+
+/* ---------- dropdown ---------- */
+.select { position: relative; }
+.sel-btn {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 15px; text-align: start;
+  background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); transition: .2s;
+}
+.sel-btn:hover { background: rgba(0,0,0,.3); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+.sel-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.sel-btn .tx { flex: 1; min-width: 0; }
+.sel-btn .tx b { display: block; font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-btn .tx span { display: block; font-size: 11px; color: var(--t3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-btn .chev { color: var(--t3); transition: transform .25s; flex: none; }
+.select.open .chev { transform: rotate(180deg); }
+.menu {
+  position: fixed; z-index: 500; padding: 6px; border-radius: 18px;
+  max-height: min(260px, 62vh); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.16) transparent;
+  background: rgba(14,19,30,.97); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.12), 0 24px 50px -10px rgba(0,0,0,.85);
+  opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top; pointer-events: none; transition: .2s cubic-bezier(.3,1.4,.5,1);
+}
+.select.up .menu { transform-origin: bottom; transform: translateY(6px) scale(.98); }
+.menu.up { transform-origin: bottom; transform: translateY(6px) scale(.98); }
+.select.open .chev { transform: rotate(180deg); }
+.menu.open { opacity: 1; transform: none; pointer-events: auto; }
+.opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 12px; text-align: start; transition: background .15s; }
+.opt:hover { background: rgba(255,255,255,.08); }
+.opt .sel-ico { width: 26px; height: 26px; border-radius: 8px; }
+.opt b { font-weight: 600; font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt span { font-size: 10.5px; color: var(--t3); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opt .ck { margin-inline-start: auto; color: var(--mint); opacity: 0; flex: none; }
+.opt.on .ck { opacity: 1; }
+
+.chips { display: flex; flex-wrap: nowrap; gap: 5px; margin-top: 7px; overflow: hidden; padding-bottom: 1px; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  font-size: 10.5px; font-weight: 600; padding: 3px 7px; border-radius: 8px; color: var(--t2);
+  background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07);
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.chip.live { color: var(--violet); background: rgba(160,140,255,.12); box-shadow: inset 0 0 0 1px rgba(160,140,255,.28); }
+.chip.live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+.chip.more { color: var(--t3); background: rgba(255,255,255,.06); font-variant-numeric: tabular-nums; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 7px; }
+.stat { padding: 9px; border-radius: 13px; background: rgba(0,0,0,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); position: relative; overflow: hidden; }
+.stat.wide { grid-column: span 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.stat .n { font-size: 22px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; direction: ltr; unicode-bidi: embed; display: inline-block; }
+.stat .n small { font-size: 12px; font-weight: 600; color: var(--t2); margin-inline-start: 3px; }
+.stat .l { font-size: 11px; color: var(--t3); margin-top: 5px; font-weight: 600; }
+.stat .spark { width: 135px; height: 40px; flex-shrink: 0; }
+.stat .glow { position: absolute; width: 70px; height: 70px; border-radius: 50%; filter: blur(28px); top: -25px; inset-inline-end: -15px; opacity: .38; }
+.stat-pick { cursor: pointer; transition: background .2s, box-shadow .2s; }
+.stat-pick:hover { background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.stat-pick .l { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.stat-pick .l span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pchev { flex: none; opacity: .55; }
+
+/* ---------- apps panel ---------- */
+.apps { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; padding: 0;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 80px -30px rgba(70,150,230,.26), inset 0 0 0 1px rgba(255,255,255,.07), 0 20px 50px -20px rgba(0,0,0,.6);
+}
+.apps-h { padding: clamp(14px, 1.8vw, 20px) clamp(14px, 1.8vw, 20px) 12px; display: flex; flex-direction: column; gap: 12px; }
+.apps-h .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.apps-h h2 { font-size: clamp(17px, 1.6vw, 20px); font-weight: 800; letter-spacing: -.02em; }
+[dir=rtl] .apps-h h2 { letter-spacing: 0; }
+.apps-h h2 + p { color: var(--t2); font-size: 12px; margin-top: 2px; }
+.seg {
+  display: flex; padding: 4px; border-radius: 14px; background: rgba(0,0,0,.25);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.07); position: relative;
+}
+.seg button { position: relative; z-index: 1; padding: 5px 10px; border-radius: 10px; font-weight: 600; font-size: 12px; color: var(--t2); display: flex; gap: 6px; align-items: center; transition: color .3s; white-space: nowrap; }
+.seg button.on { color: var(--t1); }
+.seg button i { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.08); color: var(--t3); font-variant-numeric: tabular-nums; }
+.seg button.on i { background: rgba(255,255,255,.16); color: var(--t1); }
+.seg .ind {
+  position: absolute; top: 4px; bottom: 4px; border-radius: 10px;
+  background: linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.07));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.1), 0 6px 16px -4px rgba(0,0,0,.5);
+  transition: left .4s cubic-bezier(.45,1.5,.45,1), width .4s cubic-bezier(.45,1.5,.45,1);
+}
+.search {
+  flex: 1; min-width: 140px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 13px;
+  background: rgba(0,0,0,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); transition: .25s; color: var(--t3);
+}
+.search:focus-within { box-shadow: inset 0 0 0 1px rgba(60,240,184,.5), 0 0 0 4px rgba(60,240,184,.1); color: var(--mint); }
+.search input { flex: 1; background: none; border: 0; outline: 0; font-size: 12.5px; color: var(--t1); min-width: 0; }
+.search input::placeholder { color: var(--t3); }
+.search kbd { font-family: var(--mono); font-size: 10px; color: var(--t3); padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.07); direction: ltr; flex: none; }
+.mini { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--t2); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
+.sw {
+  width: 38px; height: 23px; border-radius: 99px; background: rgba(255,255,255,.1);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.1);
+  position: relative; flex: none; transition: background .35s;
+}
+.sw::after {
+  content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 19px; height: 19px; border-radius: 99px;
+  background: radial-gradient(120% 90% at 30% 20%,#fff,#d5ddef);
+  box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  transition: inset-inline-start .4s cubic-bezier(.45,1.7,.4,1);
+}
+.sw.on { background: linear-gradient(90deg,var(--mint2),var(--mint)); }
+.sw.on::after { inset-inline-start: 17px; }
+.btn.primary {
+  background: linear-gradient(160deg,#5ff7c9,#14c497); color: #03241a; font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -3px 8px rgba(0,80,60,.25), 0 8px 20px -8px rgba(60,240,184,.55);
+}
+.btn.primary:hover { background: linear-gradient(160deg,#7bfad4,#1fd3a5); }
+
+.list-head {
+  display: grid; grid-template-columns: minmax(140px, 1fr) 118px 82px 58px; gap: 10px;
+  padding: 8px calc(10px + clamp(10px, 1.4vw, 18px));
+  font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--t3);
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+[dir=rtl] .list-head { letter-spacing: 0; font-size: 11.5px; }
+.list-head span:last-child { text-align: center; }
+.list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 10px 12px; scrollbar-width: none; }
+.list::-webkit-scrollbar { display: none; }
+.rowa {
+  display: grid; grid-template-columns: minmax(140px, 1fr) 118px 82px 58px; gap: 10px; align-items: center;
+  padding: 9px clamp(10px, 1.4vw, 18px); border-radius: 16px; transition: background .2s, box-shadow .2s;
+  position: relative; cursor: pointer;
+}
+.rowa.anim { animation: rin .3s both; }
+@keyframes rin { from { opacity: 0; transform: translateY(6px); } }
+.rowa:hover { background: rgba(255,255,255,.05); }
+.rowa.by { background: linear-gradient(90deg,rgba(60,240,184,.1),rgba(60,240,184,.02) 70%); box-shadow: inset 0 0 0 1px rgba(60,240,184,.18); }
+[dir=rtl] .rowa.by { background: linear-gradient(-90deg,rgba(60,240,184,.1),rgba(60,240,184,.02) 70%); }
+.who { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.aico {
+  width: 38px; height: 38px; border-radius: 11px; flex: none; display: grid; place-items: center;
+  font-weight: 800; font-size: 14px; color: #fff; position: relative; overflow: hidden;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.4), inset 0 -4px 8px rgba(0,0,0,.22), 0 6px 14px -6px rgba(0,0,0,.55);
+  text-shadow: 0 1px 2px rgba(0,0,0,.25); font-family: 'Plus Jakarta Sans', sans-serif;
+}
+.aico.has-img { background: rgba(255,255,255,.07); }
+.aico img { width: 24px; height: 24px; object-fit: contain; position: relative; z-index: 1; }
+.aico::after {
+  content: ""; position: absolute; inset: 1px 4px auto; height: 45%;
+  border-radius: 10px 10px 16px 16px;
+  background: linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,0));
+}
+.who b { display: block; font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who code { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: ltr; unicode-bidi: embed; text-align: left; }
+.status { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.25); flex: none; }
+.status.run i { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+.rowa.by .status.run i { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+.route-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); }
+.route-tag.v { color: var(--violet); background: rgba(160,140,255,.12); }
+.route-tag.d { color: var(--mint); background: rgba(60,240,184,.14); }
+.rowa .sw { justify-self: center; }
+
+.empty { display: grid; place-items: center; text-align: center; padding: 40px 20px; color: var(--t2); }
+.empty .orb {
+  width: 96px; height: 96px; border-radius: 50%; margin-bottom: 14px; position: relative;
+  background: radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),rgba(60,240,184,.12) 40%,rgba(111,85,255,.1) 70%,transparent 72%);
+  box-shadow: inset 0 0 26px rgba(60,240,184,.2), 0 0 40px -10px rgba(111,85,255,.4);
+  animation: bob 4s ease-in-out infinite;
+}
+.empty .orb::after { content: ""; position: absolute; inset: 16px; border-radius: 50%; border: 1px dashed rgba(255,255,255,.22); animation: spin 18s linear infinite; }
+@keyframes bob { 50% { transform: translateY(-7px); } }
+.empty h3 { color: var(--t1); font-size: 15px; font-weight: 700; margin-bottom: 5px; }
+.empty p { font-size: 12px; max-width: 320px; line-height: 1.55; }
+
+/* ---------- author footer ---------- */
+.apps-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 14px 9px; margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,.06);
+  color: var(--t3); font-size: 11px; font-weight: 600;
+}
+.af-name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.af-name svg { color: var(--violet); flex: none; opacity: .85; }
+.af-links { display: flex; gap: 6px; flex: none; }
+.fbtn {
+  width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--t2); cursor: pointer;
+  background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); transition: .18s;
+}
+.fbtn:hover { color: var(--t1); background: rgba(255,255,255,.12); transform: translateY(-1px); }
+
+/* ---------- clean floating toast (invisible when idle) ---------- */
+.toast {
+  position: fixed; z-index: 90; bottom: 16px; inset-inline-end: 20px; inset-inline-start: auto;
+  transform: translateY(14px) scale(.97);
+  opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 11px;
+  padding: 10px 16px; border-radius: 16px;
+  background: rgba(14,18,30,.9);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.1), 0 16px 36px -10px rgba(0,0,0,.75);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.3,1.4,.5,1);
+  max-width: min(420px, 90vw);
+}
+.toast.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.toast .ic { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; }
+.toast .msg { min-width: 0; }
+.toast .msg b { display: block; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toast .msg span { display: block; font-size: 11px; color: var(--t2); font-family: var(--mono); direction: ltr; unicode-bidi: embed; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- responsive breakpoints ---------- */
+@media (max-width: 840px) {
+  main {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.15) transparent;
+  }
+  .col { overflow: visible; }
+  .apps { min-height: 420px; overflow: visible; }
+  .apps .list { max-height: 460px; }
+  .brand p { max-width: 60vw; }
+}
+@media (max-width: 660px) {
+  header { padding: 4px 12px 10px; }
+  .brand p { display: none; }
+  .search kbd { display: none; }
+  .list-head, .rowa { grid-template-columns: minmax(120px, 1fr) 74px 52px; }
+  .list-head span:nth-child(2), .rowa .status { display: none; }
+}
+@media (max-height: 680px) and (min-width: 841px) {
+  .col { gap: 10px; }
+  .power, .card { padding: 14px; }
+  .route { height: 92px; margin: 10px -4px 2px; }
+  .ips { margin-top: 8px; gap: 6px; }
+  .ip { padding: 7px 10px; }
+}
+</style>
+</head>
+<body class="off">
+<div class="aurora">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+</div>
+<div class="grain"></div>
+
+<!-- 8-edge resize handles -->
+<div class="rz rz-n" data-edge="n"></div>
+<div class="rz rz-s" data-edge="s"></div>
+<div class="rz rz-w" data-edge="w"></div>
+<div class="rz rz-e" data-edge="e"></div>
+<div class="rz rz-nw" data-edge="nw"></div>
+<div class="rz rz-ne" data-edge="ne"></div>
+<div class="rz rz-sw" data-edge="sw"></div>
+<div class="rz rz-se" data-edge="se"></div>
+
+<div class="toast" id="toast">
+  <div class="ic" id="toastIc"></div>
+  <div class="msg"><b id="toastT"></b><span id="toastS"></span></div>
+</div>
+
+<div class="app">
+  <div class="titlebar" id="titlebar">
+    <div class="ttl"><i></i>DirectPass — دایرکت‌پس</div>
+    <div class="winbtns">
+      <button id="winMin" aria-label="min"><svg width="10" height="10"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+      <button id="winMax" aria-label="max"><svg width="10" height="10"><rect x=".5" y=".5" width="9" height="9" rx="2" fill="none" stroke="currentColor"/></svg></button>
+      <button id="winClose" class="x" aria-label="close"><svg width="10" height="10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1">
+          <path d="M3 18h5c3 0 4-2 5-4l2-4c1-2 2-4 5-4"/>
+          <path d="M17 3l3 3-3 3"/>
+          <circle cx="3.5" cy="18" r="1.4" fill="#fff"/>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <h1>DirectPass <span class="state-pill"><i id="pillDot"></i><span data-t="paused" id="pillTx">متوقف</span></span></h1>
+        <p data-t="tagline">برنامه‌های انتخابی را مستقیم و خارج از هر VPN فعال در ویندوز عبور دهید</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="ipTest">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 20a8 8 0 1 0-8-8"/><path d="M12 12l5-3"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+        </svg>
+        <span data-t="ipTest">تست زنده IP</span>
+      </button>
+      <button class="btn icon" id="refresh" title="Refresh">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/>
+          <path d="M4 4v4h4M20 20v-4h-4"/>
+        </svg>
+      </button>
+      <div class="lang fa" id="lang">
+        <div class="knob"></div>
+        <button data-l="en">EN</button>
+        <button class="on" data-l="fa">FA</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <!-- POWER -->
+      <section class="glass power">
+        <div class="power-top">
+          <div class="power-title"><em id="pTitle">بای‌پس متوقف است</em><span id="pSub">تمام ترافیک از VPN عبور می‌کند</span></div>
+          <button class="lswitch" id="power" aria-label="Toggle bypass"><span class="k"></span></button>
+        </div>
+        <div class="route">
+          <svg viewBox="0 0 360 132" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="gv" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#a08cff"/></linearGradient>
+              <linearGradient id="gd" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#3cf0b8"/></linearGradient>
+            </defs>
+            <path d="M32 66 C120 66 150 21 328 21" stroke="url(#gv)" stroke-width="2" fill="none" opacity=".35"/>
+            <path class="flow" d="M32 66 C120 66 150 21 328 21" stroke="#c7bbff" stroke-width="3" fill="none"/>
+            <g class="p-direct">
+              <path d="M32 66 C120 66 150 111 328 111" stroke="url(#gd)" stroke-width="2" fill="none" opacity=".4"/>
+              <path class="flow d" d="M32 66 C120 66 150 111 328 111" stroke="#7dffd6" stroke-width="3" fill="none"/>
+            </g>
+          </svg>
+          <div class="node pc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/></svg></div>
+          <div class="node vpn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
+          <div class="node dir"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></div>
+          <div class="rlabel l1" data-t="tunnel">تونل VPN</div>
+          <div class="rlabel l2" data-t="direct">مسیر مستقیم</div>
+        </div>
+        <div class="ips">
+          <div class="ip v">
+            <div class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div>
+            <div><small data-t="vpnIp">IP وی‌پی‌ان</small><code id="vpnIpCode">—</code></div>
+            <button class="copy" id="copyVpnIp" title="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+          </div>
+          <div class="ip d">
+            <div class="dot"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg></div>
+            <div><small data-t="dirIp">IP مستقیم (بای‌پس)</small><code id="dirIpCode">—</code></div>
+            <button class="copy" id="copyDirIp" title="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VPN -->
+      <section class="glass card">
+        <div class="card-h">
+          <div class="eyebrow"><b>1</b><span data-t="selVpn">VPN سیستم</span></div>
+          <span class="tag v" id="vpnTag">خودکار</span>
+        </div>
+        <div class="select" id="vpnSel"></div>
+        <div class="chips" id="vpnChips"></div>
+      </section>
+
+      <!-- INTERFACE -->
+      <section class="glass card">
+        <div class="card-h">
+          <div class="eyebrow"><b>2</b><span data-t="iface">کارت شبکه مستقیم</span></div>
+          <span class="tag m" id="ifTag">—</span>
+        </div>
+        <div class="select" id="ifSel"></div>
+        <div class="stats">
+          <div class="stat"><div class="glow" style="background:var(--mint)"></div><div class="n" id="sApps">0</div><div class="l" data-t="sApps">برنامه‌های بای‌پس</div></div>
+          <div class="stat"><div class="glow" style="background:var(--blue)"></div><div class="n" id="sConn">0</div><div class="l" data-t="sConn">اتصال مستقیم</div></div>
+          <div class="stat stat-pick" id="sysStat">
+            <div class="n" id="sSys">0<small>B</small></div>
+            <div class="l" data-t="sSys">مصرف کل نت</div>
+          </div>
+          <div class="stat stat-pick" id="appStat" role="button" tabindex="0">
+            <div class="n" id="sApp">0<small>B</small></div>
+            <div class="l"><span id="appStatName" data-t="sAppAll">همه برنامه‌ها</span> <svg class="pchev" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>
+          </div>
+          <div class="stat wide">
+            <div><div class="n" id="sTraf">0<small>B</small></div><div class="l" data-t="sTraf">ترافیک بای‌پس</div></div>
+            <svg class="spark" viewBox="0 0 150 44" preserveAspectRatio="none">
+              <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cf0b8" stop-opacity=".45"/><stop offset="1" stop-color="#3cf0b8" stop-opacity="0"/></linearGradient></defs>
+              <path id="sparkA" fill="url(#sg)"/>
+              <path id="sparkL" fill="none" stroke="#3cf0b8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- APPS -->
+    <section class="glass apps">
+      <div class="apps-h">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h2 data-t="apps">برنامه‌ها</h2>
+            <p data-t="appsSub">کلید هر برنامه را روشن کنید تا از VPN عبور نکند.</p>
+          </div>
+          <div class="seg" id="seg">
+            <div class="ind"></div>
+            <button data-tab="all" class="on"><span data-t="all">همه</span><i id="cAll">0</i></button>
+            <button data-tab="run"><span data-t="running">در حال اجرا</span><i id="cRun">0</i></button>
+            <button data-tab="by"><span data-t="bypassed">بای‌پس</span><i id="cBy">0</i></button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="q" placeholder="جستجوی نام برنامه یا .exe…">
+            <kbd>Ctrl K</kbd>
+          </label>
+          <div class="mini" id="sysTg"><span class="sw" id="sysSw"></span><span data-t="sys">ابزار سیستمی</span></div>
+          <button class="btn primary" id="addExe">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-t="add">افزودن .exe</span>
+          </button>
+        </div>
+      </div>
+      <div class="list-head">
+        <span data-t="hApp">برنامه</span>
+        <span data-t="hStatus">وضعیت</span>
+        <span data-t="hRoute">مسیر</span>
+        <span data-t="hDirect">بای‌پس</span>
+      </div>
+      <div class="list" id="list"></div>
+      <footer class="apps-foot">
+        <span class="af-name">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2c1 0 2 .2 2.9.5-.1.6-1 1.4-1.9 1.7-.6.2-1.2.2-1.8.1-.6-.1-1.3-.4-1.6-.6.6-1 1.5-1.7 2.4-1.7Zm5.6 2.7c.4.8.6 1.5.7 2.3-.5.3-1.4.6-2.2.6-.9 0-1.7-.3-2.3-.7.3-.9.9-1.7 1.6-2.2.7.3 1.5.4 2.2 0ZM5.2 8.4c.7-.2 1.6 0 2.2.3.6.3 1.1.8 1.4 1.4-.5.5-1 1-1.7 1.2-.7.2-1.6.2-2.3 0 .1-1 .6-1.9 1.2-2.6-.2 0-.5-.2-.8-.3Zm-1.4 4.6c.6.2 1.3.4 2 .3.7-.1 1.4-.4 2-.9.5.5 1.2.9 2 1.1.6.2 1.3.2 2 .1-.2.9-.6 1.7-1.2 2.4-.5-.4-1.2-.7-1.9-.8-1-.1-1.9.1-2.6.5-.1.8 0 1.6.2 2.3-1.4-.7-2.5-1.8-3-3.2.2-1 .3-1.9.5-2.8.3 0 .7.1 1 0Z"/></svg>
+          Mohammad Mehdi Sadeghi
+        </span>
+        <span class="af-links">
+          <a class="fbtn" data-url="https://github.com/MohammadMehdiSadeghi" title="GitHub" aria-label="GitHub">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.55v-2.1c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .3.2.66.8.55A11.5 11.5 0 0 0 23.5 12A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          </a>
+          <a class="fbtn" data-url="https://www.linkedin.com/in/mohammad-mehdi-sadeghi/" title="LinkedIn" aria-label="LinkedIn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.9c0-1.4-.03-3.2-2-3.2-2 0-2.3 1.5-2.3 3.1V21h-4V9Z"/></svg>
+          </a>
+        </span>
+      </footer>
+    </section>
+  </main>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    paused: 'Paused', active: 'Active',
+    tagline: 'Route selected apps directly outside any active VPN on Windows',
+    ipTest: 'Live IP Test', tunnel: 'VPN tunnel', direct: 'Direct route',
+    vpnIp: 'VPN IP', dirIp: 'Direct IP (bypassed)',
+    selVpn: 'System VPN', proxy: 'System Proxy', iface: 'Direct interface',
+    sApps: 'Bypassed apps', sConn: 'Direct connections', sTraf: 'Bypassed traffic',
+    sSys: 'Total data used', sApp: 'Selected app', sAppAll: 'All apps',
+    apps: 'Applications', appsSub: 'Flip the switch on any app to send it around the VPN.',
+    all: 'All', running: 'Running', bypassed: 'Bypassed', sys: 'System tools', add: 'Add .exe',
+    hApp: 'Application', hStatus: 'Status', hRoute: 'Route', hDirect: 'Bypass',
+    q: 'Search app name or .exe…',
+    onT: 'Bypass active', onS: 'Selected apps skip the VPN',
+    offT: 'Bypass paused', offS: 'All traffic is going through your VPN',
+    run: 'Running', idle: 'Not running',
+    emptyT: 'Nothing here yet',
+    emptyBy: 'Turn on the switch next to any app and it will appear here, routed straight to the internet.',
+    emptyQ: 'No apps match your search. Try another name or add an .exe manually.',
+    vpnAuto: 'All active VPNs (Auto)', vpnAutoS: 'Recommended · detects every tunnel & proxy',
+    copied: 'Copied', testing: 'Testing routes…', testOk: 'Routes verified',
+    refreshed: 'Refreshed', added: 'App added', on: 'Bypass enabled', off: 'Bypass paused',
+    autoTag: 'Auto', found: 'found', connected: 'Connected', disconnected: 'Offline',
+    adapterMode: 'Selected Adapter', proxyMode: 'Selected Proxy', noPhys: 'No physical interface'
+  },
+  fa: {
+    paused: 'متوقف', active: 'فعال',
+    tagline: 'برنامه‌های انتخابی را مستقیم و خارج از هر VPN فعال در ویندوز عبور دهید',
+    ipTest: 'تست زنده IP', tunnel: 'تونل VPN', direct: 'مسیر مستقیم',
+    vpnIp: 'IP وی‌پی‌ان', dirIp: 'IP مستقیم (بای‌پس)',
+    selVpn: 'VPN سیستم', proxy: 'پروکسی سیستم', iface: 'کارت شبکه مستقیم',
+    sApps: 'برنامه‌های بای‌پس', sConn: 'اتصال مستقیم', sTraf: 'ترافیک بای‌پس',
+    sSys: 'مصرف کل نت', sApp: 'مصرف اپ انتخابی', sAppAll: 'همه برنامه‌ها',
+    apps: 'برنامه‌ها', appsSub: 'کلید هر برنامه را روشن کنید تا از VPN عبور نکند.',
+    all: 'همه', running: 'در حال اجرا', bypassed: 'بای‌پس', sys: 'ابزار سیستمی', add: 'افزودن .exe',
+    hApp: 'برنامه', hStatus: 'وضعیت', hRoute: 'مسیر', hDirect: 'بای‌پس',
+    q: 'جستجوی نام برنامه یا .exe…',
+    onT: 'بای‌پس فعال است', onS: 'برنامه‌های انتخابی از VPN عبور نمی‌کنند',
+    offT: 'بای‌پس متوقف است', offS: 'تمام ترافیک از VPN عبور می‌کند',
+    run: 'در حال اجرا', idle: 'غیرفعال',
+    emptyT: 'هنوز چیزی اینجا نیست',
+    emptyBy: 'کلید کنار هر برنامه را روشن کنید تا مستقیم به اینترنت وصل شود و اینجا نمایش داده شود.',
+    emptyQ: 'برنامه‌ای پیدا نشد. نام دیگری امتحان کنید یا فایل exe اضافه کنید.',
+    vpnAuto: 'همه VPNهای فعال (خودکار)', vpnAutoS: 'پیشنهادی · شناسایی همه تونل‌ها و پروکسی‌ها',
+    copied: 'کپی شد', testing: 'در حال تست مسیرها…', testOk: 'مسیرها تأیید شد',
+    refreshed: 'لیست به‌روز شد', added: 'برنامه اضافه شد', on: 'بای‌پس فعال شد', off: 'بای‌پس متوقف شد',
+    autoTag: 'خودکار', found: 'مورد', connected: 'متصل', disconnected: 'قطع',
+    adapterMode: 'آداپتر انتخابی', proxyMode: 'پروکسی انتخابی', noPhys: 'کارت شبکه پیدا نشد'
+  }
+};
+
+const STATE = {
+  BOOTED: false,
+  lang: localStorage.getItem('dp_lang') || 'fa',
+  tab: 'all',
+  q: '',
+  testingIp: false,
+  config: { lang: 'fa', enabled: true, vpnId: 'auto', physicalIfIndex: 0, bypassedExes: [], includeSystemTools: false },
+  networks: { physicals: [], vpns: [] },
+  apps: [],
+  stats: { running: false, totalBytesBypassed: 0, totalConnectionsBypassed: 0, perApp: {} },
+  vpnIp: '—',
+  dirIp: '—',
+  appPick: null,
+  lastBytes: 0,
+  lastSys: 0,
+  spark: Array.from({ length: 24 }, () => 0)
+};
+window.STATE = STATE;
+
+function T(k) {
+  return (I18N[STATE.lang] && I18N[STATE.lang][k]) || I18N.en[k] || k;
+}
+
+const $ = (s) => document.querySelector(s);
+
+function getBridge() {
+  return (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+}
+
+function call(fn, ...args) {
+  const b = getBridge();
+  if (!b || typeof b[fn] !== 'function') {
+    return Promise.reject(new Error('Bridge method missing: ' + fn));
+  }
+  try {
+    return Promise.resolve(b[fn](...args));
+  } catch (err) {
+    return Promise.reject(err);
+  }
+}
+
+window.addEventListener('error', (ev) => {
+  const b = getBridge();
+  if (b && b.dp_js_error) Promise.resolve(b.dp_js_error(`ERR: ${ev.message} @ ${ev.filename}:${ev.lineno}`));
+});
+window.addEventListener('unhandledrejection', (ev) => {
+  const b = getBridge();
+  if (b && b.dp_js_error) Promise.resolve(b.dp_js_error(`REJ: ${ev.reason}`));
+});
+
+const shieldI = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>';
+const wifiI = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></svg>';
+const chev = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
+const ck = '<svg class="ck" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function initials(n) {
+  const w = String(n || '').replace(/[^A-Za-z0-9 .]/g, '').split(/[\s.]+/).filter(Boolean);
+  return (w.length > 1 ? w[0][0] + w[1][0] : (n || 'AP').slice(0, 2)).toUpperCase().slice(0, 2);
+}
+
+function hashHue(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+  return [h, (h + 25) % 360];
+}
+
+function fmtBytesHtml(b) {
+  b = Number(b || 0);
+  if (b < 1024) return `${b}<small>B</small>`;
+  if (b < 1048576) return `${(b / 1024).toFixed(1)}<small>KB</small>`;
+  if (b < 1073741824) return `${(b / 1048576).toFixed(2)}<small>MB</small>`;
+  return `${(b / 1073741824).toFixed(2)}<small>GB</small>`;
+}
+
+function fmtBytesPlain(b) {
+  b = Number(b || 0);
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+
+const MENU_REG = new WeakMap();
+
+function closeAllMenus(except) {
+  document.querySelectorAll('.select.open').forEach(o => { if (o !== except) o.classList.remove('open'); });
+  document.querySelectorAll('.menu.open').forEach(m => { if (!except || MENU_REG.get(except) !== m) m.classList.remove('open'); });
+}
+
+function buildDropdown(el, items, selectedVal, icon, onPick) {
+  const cur = items.find(x => String(x.val) === String(selectedVal)) || items[0] || { val: '', n: '—', s: '', c: 'var(--mint)' };
+  const stale = MENU_REG.get(el);
+  if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+  el.innerHTML = `
+    <button class="sel-btn" type="button">
+      <span class="sel-ico" style="color:${cur.c};background:color-mix(in oklab,${cur.c} 16%,transparent)">${icon}</span>
+      <span class="tx"><b>${esc(cur.n)}</b><span>${esc(cur.s)}</span></span>
+      ${chev}
+    </button>`;
+
+  // Menu lives on <body> so card overflow / backdrop-filter can never clip it
+  const menu = document.createElement('div');
+  menu.className = 'menu';
+  if (el.id) menu.dataset.owner = el.id;
+  menu.innerHTML = items.map(x => `
+        <button class="opt ${String(x.val) === String(cur.val) ? 'on' : ''}" type="button" data-val="${esc(x.val)}">
+          <span class="sel-ico" style="color:${x.c};background:color-mix(in oklab,${x.c} 16%,transparent)">${icon}</span>
+          <span style="min-width:0;flex:1"><b>${esc(x.n)}</b><span>${esc(x.s)}</span></span>
+          ${ck}
+        </button>`).join('');
+  document.body.appendChild(menu);
+  MENU_REG.set(el, menu);
+
+  el.querySelector('.sel-btn').onclick = (e) => {
+    e.stopPropagation();
+    const wasOpen = el.classList.contains('open');
+    closeAllMenus(el);
+    if (wasOpen) { el.classList.remove('open'); menu.classList.remove('open'); return; }
+    const btn = el.querySelector('.sel-btn');
+    const r = btn.getBoundingClientRect();
+    menu.style.left = Math.round(r.left) + 'px';
+    menu.style.width = Math.round(r.width) + 'px';
+    const mh = Math.min(menu.scrollHeight || 260, Math.min(260, window.innerHeight * 0.62));
+    const spaceBelow = window.innerHeight - r.bottom - 12;
+    const openUp = spaceBelow < mh && r.top > spaceBelow;
+    if (openUp) {
+      menu.style.top = 'auto';
+      menu.style.bottom = Math.round(window.innerHeight - r.top + 6) + 'px';
+    } else {
+      menu.style.bottom = 'auto';
+      menu.style.top = Math.round(r.bottom + 6) + 'px';
+    }
+    el.classList.toggle('up', openUp);
+    menu.classList.toggle('up', openUp);
+    el.classList.add('open');
+    menu.classList.add('open');
+  };
+  menu.querySelectorAll('.opt').forEach(o => {
+    o.onclick = (e) => {
+      e.stopPropagation();
+      el.classList.remove('open');
+      menu.classList.remove('open');
+      onPick(o.dataset.val);
+    };
+  });
+}
+
+document.addEventListener('click', () => closeAllMenus());
+
+/* Close menus when the page/list scrolls, but NOT when scrolling inside the menu itself */
+document.addEventListener('scroll', (ev) => {
+  const t = ev.target;
+  if (t && t.nodeType === 1 && (t.closest ? t.closest('.menu') : null)) return;
+  closeAllMenus();
+}, true);
+window.addEventListener('resize', () => closeAllMenus());
+
+function renderNetworks() {
+  const vpns = STATE.networks.vpns || [];
+  const phys = STATE.networks.physicals || [];
+  const activeCount = vpns.filter(v => v.isUp).length;
+
+  const vpnItems = [
+    { val: 'auto', n: T('vpnAuto'), s: T('vpnAutoS'), c: 'var(--violet)' },
+    ...vpns.map(v => {
+      const col = v.kind === 'system_proxy' ? 'var(--blue)' : (v.name.toLowerCase().includes('sing') || v.name.toLowerCase().includes('hiddify') ? 'var(--rose)' : 'var(--violet)');
+      const st = v.isUp ? T('connected') : T('disconnected');
+      const addr = v.ipAddress ? ` · ${v.ipAddress}` : (v.proxyPort ? ` · 127.0.0.1:${v.proxyPort}` : '');
+      return { val: v.id, n: v.name, s: `${v.description} · ${st}${addr}`, c: col };
+    })
+  ];
+
+  const curVpn = STATE.config.vpnId || 'auto';
+  buildDropdown($('#vpnSel'), vpnItems, curVpn, shieldI, (val) => {
+    STATE.config.vpnId = val;
+    renderNetworks();
+    call('dp_apply_config', { vpnId: val }).then(res => {
+      if (res && res.ok) { STATE.stats = res.stats || STATE.stats; renderStats(); }
+    });
+  });
+
+  if (curVpn === 'auto') {
+    $('#vpnTag').textContent = `${T('autoTag')} · ${activeCount} ${T('found')}`;
+  } else {
+    const selObj = vpns.find(v => v.id === curVpn);
+    $('#vpnTag').textContent = selObj && selObj.kind === 'system_proxy' ? T('proxyMode') : T('adapterMode');
+  }
+
+  const upTxt = vpns.filter(v => v.isUp).map(v => `${v.name} ${v.description} ${v.relatedApp || ''}`.toLowerCase()).join(' | ');
+  const chipSpecs = [
+    { label: 'OpenVPN', key: 'openvpn' },
+    { label: 'WireGuard', key: 'wireguard' },
+    { label: 'Hiddify', key: 'hiddify|sing' },
+    { label: 'v2rayN', key: 'xray|v2ray' },
+    { label: 'TehVPN', key: 'tehvpn' },
+    { label: T('proxy'), key: 'proxy|10808' },
+  ];
+  const chipBox = $('#vpnChips');
+  STATE.chipHtml = chipSpecs.map(cs => {
+    const re = new RegExp(cs.key);
+    const live = re.test(upTxt);
+    return `<span class="chip ${live ? 'live' : ''}">${esc(cs.label)}</span>`;
+  }).join('');
+  requestAnimationFrame(fitChips);
+
+  const physItems = phys.length ? phys.map(p => ({
+    val: String(p.ifIndex),
+    n: `${p.name} — ${p.description}`,
+    s: `${p.ipAddress}${p.gateway ? ' · GW ' + p.gateway : ''}`,
+    c: 'var(--mint)'
+  })) : [{ val: '0', n: T('noPhys'), s: '—', c: 'var(--amber)' }];
+
+  const curPhys = String(STATE.config.physicalIfIndex || (phys[0] ? phys[0].ifIndex : 0));
+  const chosenPhys = phys.find(p => String(p.ifIndex) === curPhys) || phys[0];
+  $('#ifTag').textContent = chosenPhys ? `${chosenPhys.name} · ${chosenPhys.ipAddress}` : '—';
+
+  buildDropdown($('#ifSel'), physItems, curPhys, wifiI, (val) => {
+    const idx = parseInt(val, 10) || 0;
+    STATE.config.physicalIfIndex = idx;
+    renderNetworks();
+    call('dp_apply_config', { physicalIfIndex: idx }).then(res => {
+      if (res && res.ok) { STATE.stats = res.stats || STATE.stats; renderStats(); }
+    });
+  });
+}
+
+function renderList(animate = false) {
+  const bypassedSet = new Set((STATE.config.bypassedExes || []).map(x => x.toLowerCase()));
+  const perApp = (STATE.stats && STATE.stats.perApp) || {};
+  const pool = STATE.apps || [];
+
+  $('#cAll').textContent = pool.length;
+  $('#cRun').textContent = pool.filter(a => a.isRunning).length;
+  $('#cBy').textContent = pool.filter(a => bypassedSet.has(a.id)).length;
+
+  let list = pool.filter(a => {
+    const by = bypassedSet.has(a.id);
+    if (STATE.tab === 'run' && !a.isRunning) return false;
+    if (STATE.tab === 'by' && !by) return false;
+    return true;
+  });
+
+  const q = STATE.q.trim().toLowerCase();
+  if (q) {
+    list = list.filter(a =>
+      a.name.toLowerCase().includes(q) ||
+      a.exeName.toLowerCase().includes(q) ||
+      a.exePath.toLowerCase().includes(q)
+    );
+  }
+
+  list.sort((a, b) => {
+    const ab = bypassedSet.has(a.id) ? 1 : 0;
+    const bb = bypassedSet.has(b.id) ? 1 : 0;
+    if (ab !== bb) return bb - ab;
+    if (a.isRunning !== b.isRunning) return (b.isRunning ? 1 : 0) - (a.isRunning ? 1 : 0);
+    return a.name.localeCompare(b.name);
+  });
+
+  const L = $('#list');
+  const prevScroll = L.scrollTop;
+  if (!list.length) {
+    L.innerHTML = `<div class="empty"><div class="orb"></div><h3>${esc(T('emptyT'))}</h3><p>${esc(q ? T('emptyQ') : T('emptyBy'))}</p></div>`;
+    return;
+  }
+
+  const activeEngine = !!(STATE.config.enabled && STATE.stats && STATE.stats.running);
+  L.innerHTML = list.map((a, i) => {
+    const by = bypassedSet.has(a.id);
+    const direct = by && activeEngine;
+    const st = perApp[a.exePath] || perApp[a.id];
+    const [h1, h2] = hashHue(a.name || a.exeName);
+    const iconHtml = a.iconBase64
+      ? `<div class="aico has-img"><img src="${a.iconBase64}" alt=""></div>`
+      : `<div class="aico" style="background:linear-gradient(145deg,hsl(${h1} 85% 60%),hsl(${h2} 80% 42%))">${esc(initials(a.name))}</div>`;
+
+    let statusTxt = a.isRunning ? `${T('run')} (${a.processCount})` : T('idle');
+    if (st && st.bytes > 0) statusTxt = fmtBytesPlain(st.bytes);
+
+    return `<div class="rowa ${by ? 'by' : ''} ${animate ? 'anim' : ''}" ${animate ? `style="animation-delay:${Math.min(i, 10) * 16}ms"` : ''} data-id="${esc(a.id)}" data-path="${esc(a.exePath)}">
+      <div class="who">${iconHtml}<div style="min-width:0"><b>${esc(a.name)}</b><code>${esc(a.exePath)}</code></div></div>
+      <div class="status ${a.isRunning ? 'run' : ''}"><i></i><span class="spd">${esc(statusTxt)}</span></div>
+      <div><span class="route-tag ${direct ? 'd' : 'v'}">${direct ? 'DIRECT' : 'VPN'}</span></div>
+      <span class="sw ${by ? 'on' : ''}" role="switch"></span>
+    </div>`;
+  }).join('');
+
+  if (!animate) L.scrollTop = prevScroll;
+
+  L.querySelectorAll('.rowa').forEach(r => {
+    r.onclick = () => toggleApp(r.dataset.path);
+  });
+  requestAnimationFrame(fitListRows);
+}
+
+function toggleApp(exePath) {
+  const cur = new Set((STATE.config.bypassedExes || []).map(x => x.toLowerCase()));
+  let list = [...(STATE.config.bypassedExes || [])];
+  if (cur.has(exePath.toLowerCase())) {
+    list = list.filter(x => x.toLowerCase() !== exePath.toLowerCase());
+  } else {
+    list.push(exePath);
+  }
+  STATE.config.bypassedExes = list;
+  renderList(false);
+  renderStats();
+
+  call('dp_apply_config', { bypassedExes: list }).then(res => {
+    if (res && res.ok) {
+      STATE.config = res.config;
+      STATE.stats = res.stats || STATE.stats;
+      renderStats();
+      renderList(false);
+    }
+  });
+}
+
+function renderStats() {
+  const byCnt = (STATE.config.bypassedExes || []).length;
+  const totalConns = (STATE.stats && STATE.stats.totalConnectionsBypassed) || 0;
+  const totalBytes = (STATE.stats && STATE.stats.totalBytesBypassed) || 0;
+  const sysBytes = (STATE.stats && STATE.stats.systemBytes) || 0;
+  const perApp = (STATE.stats && STATE.stats.perApp) || {};
+
+  $('#sApps').textContent = String(byCnt);
+  $('#sConn').textContent = String(totalConns);
+  $('#sTraf').innerHTML = fmtBytesHtml(totalBytes);
+  $('#sSys').innerHTML = fmtBytesHtml(sysBytes);
+
+  const pick = STATE.appPick;
+  if (pick) {
+    const rec = perApp[pick] || Object.entries(perApp).find(([k]) => k.toLowerCase() === pick.toLowerCase())?.[1];
+    $('#sApp').innerHTML = fmtBytesHtml(rec ? rec.bytes : 0);
+    const label = (pick.split(/[/\\]/).pop() || pick).replace(/\.exe$/i, '');
+    $('#appStatName').textContent = label;
+  } else {
+    let sum = 0;
+    Object.values(perApp).forEach(v => { sum += (v && v.bytes) || 0; });
+    $('#sApp').innerHTML = fmtBytesHtml(sum);
+    $('#appStatName').textContent = T('sAppAll');
+  }
+
+  const p = STATE.spark;
+  const max = Math.max(...p, 10);
+  const w = 150 / (p.length - 1);
+  const pts = p.map((v, i) => [i * w, 42 - (v / max) * 34]);
+  const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  $('#sparkL').setAttribute('d', d);
+  $('#sparkA').setAttribute('d', d + ' L150 44 L0 44Z');
+}
+
+/* App usage picker: list every app that has traffic, or all bypassed apps */
+function openAppPicker() {
+  const perApp = (STATE.stats && STATE.stats.perApp) || {};
+  const bySet = new Set((STATE.config.bypassedExes || []).map(x => x.toLowerCase()));
+  const names = new Map();
+  (STATE.apps || []).forEach(a => names.set(a.exePath.toLowerCase(), a.name));
+  const paths = new Set([...Object.keys(perApp), ...(STATE.config.bypassedExes || [])]);
+  const items = [...paths].map(pth => {
+    const rec = perApp[pth] || Object.entries(perApp).find(([k]) => k.toLowerCase() === pth.toLowerCase())?.[1];
+    return {
+      val: pth,
+      n: names.get(pth.toLowerCase()) || (pth.split(/[/\\]/).pop() || pth),
+      s: fmtBytesPlain((rec && rec.bytes) || 0) + (bySet.has(pth.toLowerCase()) ? ' · ' + T('bypassed') : '')
+    };
+  }).sort((a, b) => a.n.localeCompare(b.n));
+  items.unshift({ val: '', n: T('sAppAll'), s: '—' });
+
+  document.querySelectorAll('.menu[data-owner="appPick"]').forEach(m => m.remove());
+  const menu = document.createElement('div');
+  menu.className = 'menu open';
+  menu.dataset.owner = 'appPick';
+  menu.innerHTML = items.map(x => `
+    <button class="opt ${String(x.val) === String(STATE.appPick || '') ? 'on' : ''}" type="button" data-val="${esc(x.val)}">
+      <span style="min-width:0;flex:1"><b>${esc(x.n)}</b><span>${esc(x.s)}</span></span>${ck}
+    </button>`).join('');
+  document.body.appendChild(menu);
+
+  const anchor = document.getElementById('appStat');
+  const r = anchor.getBoundingClientRect();
+  menu.style.left = Math.round(r.left) + 'px';
+  menu.style.width = Math.round(r.width) + 'px';
+  const mh = Math.min(menu.scrollHeight || 240, Math.min(260, window.innerHeight * 0.6));
+  const spaceBelow = window.innerHeight - r.bottom - 12;
+  if (spaceBelow < mh && r.top > spaceBelow) {
+    menu.style.top = 'auto';
+    menu.style.bottom = Math.round(window.innerHeight - r.top + 6) + 'px';
+    menu.classList.add('up');
+  } else {
+    menu.style.top = Math.round(r.bottom + 6) + 'px';
+  }
+
+  menu.querySelectorAll('.opt').forEach(o => {
+    o.onclick = (ev) => {
+      ev.stopPropagation();
+      STATE.appPick = o.dataset.val || null;
+      menu.remove();
+      renderStats();
+    };
+  });
+}
+
+function applyPower(silent) {
+  const isOn = !!STATE.config.enabled;
+  document.body.classList.toggle('on', isOn);
+  document.body.classList.toggle('off', !isOn);
+  $('#pillTx').textContent = isOn ? T('active') : T('paused');
+  $('#pTitle').textContent = isOn ? T('onT') : T('offT');
+  $('#pSub').textContent = isOn ? T('onS') : T('offS');
+  if (!silent) {
+    renderList(false);
+    const phys = (STATE.networks.physicals || []).find(p => p.ifIndex === STATE.config.physicalIfIndex) || (STATE.networks.physicals || [])[0];
+    const sub = isOn
+      ? `${STATE.dirIp !== '—' ? STATE.dirIp : (phys ? phys.ipAddress : '')} · ${phys ? phys.name : 'Direct'}`
+      : `${STATE.vpnIp !== '—' ? STATE.vpnIp : 'VPN Tunnel'}`;
+    toast(isOn ? T('on') : T('off'), sub, isOn ? 'mint' : 'amber');
+  }
+}
+
+function moveInd() {
+  const b = $('#seg button.on');
+  const ind = $('#seg .ind');
+  if (!b || !ind) return;
+  ind.style.left = b.offsetLeft + 'px';
+  ind.style.width = b.offsetWidth + 'px';
+}
+
+/* Snap the app list height to whole rows so no row is ever cut in half at the bottom */
+function fitListRows() {
+  const L = document.getElementById('list');
+  if (!L) return;
+  L.style.maxHeight = '';
+  const row = L.querySelector('.rowa');
+  if (!row) return;
+  const rh = Math.round(row.getBoundingClientRect().height);
+  if (!rh || rh < 20) return;
+  const topPad = 4;
+  const usable = L.clientHeight - topPad;
+  const n = Math.max(1, Math.floor(usable / rh));
+  L.style.maxHeight = (topPad + n * rh) + 'px';
+}
+
+/* Render the chip row fresh, then drop trailing pills that don't fit behind a +N counter */
+function fitChips() {
+  const box = document.getElementById('vpnChips');
+  if (!box || !STATE.chipHtml) return;
+  box.innerHTML = STATE.chipHtml;
+  const real = [...box.querySelectorAll('.chip:not(.more)')];
+  if (!real.length) return;
+  let hidden = 0;
+  const more = document.createElement('span');
+  more.className = 'chip more';
+  more.style.display = 'none';
+  box.appendChild(more);
+  const fits = () => box.scrollWidth <= box.clientWidth + 1;
+  while (!fits() && real.length - hidden > 1) {
+    hidden++;
+    real[real.length - hidden].remove();
+  }
+  if (hidden > 0) {
+    more.textContent = `+${hidden}`;
+    more.style.display = '';
+  } else {
+    more.remove();
+  }
+}
+
+function applyLang() {
+  document.documentElement.lang = STATE.lang;
+  document.documentElement.dir = STATE.lang === 'fa' ? 'rtl' : 'ltr';
+  localStorage.setItem('dp_lang', STATE.lang);
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T(e.dataset.t); });
+  $('#q').placeholder = T('q');
+  $('#lang').classList.toggle('fa', STATE.lang === 'fa');
+  $('#lang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === STATE.lang));
+  applyPower(true);
+  renderNetworks();
+  renderList(false);
+  renderStats();
+  requestAnimationFrame(moveInd);
+}
+
+let ttimer;
+function toast(title, sub, tone = 'mint', loading = false) {
+  const el = $('#toast');
+  const c = tone === 'mint' ? 'var(--mint)' : tone === 'violet' ? 'var(--violet)' : 'var(--amber)';
+  $('#toastT').textContent = title;
+  $('#toastS').textContent = sub || '';
+  $('#toastIc').style.background = `color-mix(in oklab,${c} 20%,transparent)`;
+  $('#toastIc').style.color = c;
+  $('#toastIc').innerHTML = loading
+    ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="animation:spin .8s linear infinite"><path d="M12 3a9 9 0 1 0 9 9"/></svg>'
+    : '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+  el.classList.add('show');
+  clearTimeout(ttimer);
+  if (!loading) ttimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function runIpTest(silent) {
+  if (STATE.testingIp) return Promise.resolve();
+  STATE.testingIp = true;
+  const btn = $('#ipTest');
+  if (!silent) { btn.disabled = true; toast(T('testing'), 'ifconfig.io', 'mint', true); }
+  return call('dp_test_ip').then(res => {
+    if (res && res.ok) {
+      STATE.vpnIp = (res.vpn && res.vpn.ip) || (res.vpn && res.vpn.error) || '—';
+      STATE.dirIp = (res.direct && res.direct.ip) || (res.direct && res.direct.error) || '—';
+      $('#vpnIpCode').textContent = STATE.vpnIp;
+      $('#dirIpCode').textContent = STATE.dirIp;
+      if (!silent) toast(T('testOk'), `VPN ${STATE.vpnIp} · Direct ${STATE.dirIp}`, 'mint');
+    }
+  }).catch(() => {}).finally(() => {
+    STATE.testingIp = false;
+    btn.disabled = false;
+  });
+}
+
+function loadApps(animate = false) {
+  return call('dp_get_apps', !!STATE.config.includeSystemTools).then(res => {
+    if (res && res.ok) {
+      STATE.apps = res.apps || [];
+      renderList(animate);
+      requestAnimationFrame(moveInd);
+    }
+  });
+}
+
+function boot() {
+  if (STATE.BOOTED) return;
+  if (!getBridge()) return;
+  STATE.BOOTED = true;
+
+  call('dp_bootstrap').then(res => {
+    if (!res || !res.ok) {
+      toast('Error', (res && res.error) || 'Engine init failed', 'amber');
+      return;
+    }
+    STATE.config = res.config || STATE.config;
+    STATE.networks = res.networks || STATE.networks;
+    STATE.stats = res.stats || STATE.stats;
+    STATE.lastBytes = STATE.stats.totalBytesBypassed || 0;
+    STATE.lang = STATE.config.lang || STATE.lang;
+    $('#sysSw').classList.toggle('on', !!STATE.config.includeSystemTools);
+    applyLang();
+    return loadApps(true);
+  }).then(() => {
+    runIpTest(true);
+  }).catch(err => {
+    toast('Error', String(err), 'amber');
+  });
+
+  setInterval(() => {
+    if (!STATE.BOOTED) return;
+    call('dp_stats').then(res => {
+      if (res && res.ok && res.stats) {
+        const curBytes = res.stats.totalBytesBypassed || 0;
+        const delta = Math.max(0, curBytes - STATE.lastBytes);
+        STATE.lastBytes = curBytes;
+        STATE.spark.push(delta > 0 ? Math.min(100, Math.log10(delta + 10) * 14) : 1.5);
+        STATE.spark.shift();
+        STATE.stats = res.stats;
+        renderStats();
+      }
+    }).catch(() => {});
+  }, 1500);
+}
+
+/* Window resize & titlebar drag */
+document.querySelectorAll('.rz').forEach(h => {
+  h.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    call('dp_win_resize_start', h.dataset.edge);
+  });
+});
+
+$('#titlebar').addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || e.target.closest('.winbtns')) return;
+  call('dp_win_drag_start');
+});
+$('#titlebar').addEventListener('dblclick', (e) => {
+  if (e.target.closest('.winbtns')) return;
+  call('dp_win_max');
+});
+
+$('#winMin').onclick = () => call('dp_win_min');
+$('#winMax').onclick = () => call('dp_win_max');
+$('#winClose').onclick = () => call('dp_win_close');
+
+$('#power').onclick = () => {
+  const next = !STATE.config.enabled;
+  STATE.config.enabled = next;
+  applyPower(false);
+  call('dp_apply_config', { enabled: next }).then(res => {
+    if (res && res.ok) {
+      STATE.config = res.config;
+      STATE.stats = res.stats || STATE.stats;
+      renderStats();
+      renderList(false);
+    }
+  });
+};
+
+$('#lang').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    STATE.lang = b.dataset.l;
+    STATE.config.lang = STATE.lang;
+    applyLang();
+    call('dp_apply_config', { lang: STATE.lang });
+  };
+});
+
+$('#seg').querySelectorAll('button').forEach(b => {
+  b.onclick = () => {
+    $('#seg .on').classList.remove('on');
+    b.classList.add('on');
+    STATE.tab = b.dataset.tab;
+    moveInd();
+    renderList(true);
+  };
+});
+
+$('#q').oninput = (e) => { STATE.q = e.target.value; renderList(false); };
+
+$('#sysTg').onclick = () => {
+  const next = !STATE.config.includeSystemTools;
+  STATE.config.includeSystemTools = next;
+  $('#sysSw').classList.toggle('on', next);
+  call('dp_apply_config', { includeSystemTools: next }).then(() => loadApps(true));
+};
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#q').focus(); }
+});
+
+$('#addExe').onclick = () => {
+  call('dp_pick_exe').then(res => {
+    if (res && res.ok && !res.cancelled) {
+      STATE.config = res.config;
+      STATE.stats = res.stats || STATE.stats;
+      renderStats();
+      loadApps(false);
+      const fname = (res.path || '').split(/[/\\]/).pop();
+      toast(T('added'), fname, 'mint');
+    }
+  });
+};
+
+$('#refresh').onclick = () => {
+  const btn = $('#refresh');
+  btn.classList.add('spin');
+  Promise.all([
+    call('dp_refresh_networks').then(res => {
+      if (res && res.ok) {
+        STATE.networks = res.networks;
+        STATE.stats = res.stats || STATE.stats;
+        renderNetworks();
+        renderStats();
+      }
+    }),
+    loadApps(false)
+  ]).finally(() => {
+    btn.classList.remove('spin');
+    const running = STATE.apps.filter(a => a.isRunning).length;
+    toast(T('refreshed'), `${running} running · ${STATE.apps.length} total`, 'violet');
+  });
+};
+
+$('#ipTest').onclick = () => runIpTest(false);
+
+$('#copyVpnIp').onclick = () => {
+  if (STATE.vpnIp && STATE.vpnIp !== '—') {
+    navigator.clipboard?.writeText(STATE.vpnIp).catch(() => {});
+    toast(T('copied'), STATE.vpnIp, 'violet');
+  }
+};
+$('#copyDirIp').onclick = () => {
+  if (STATE.dirIp && STATE.dirIp !== '—') {
+    navigator.clipboard?.writeText(STATE.dirIp).catch(() => {});
+    toast(T('copied'), STATE.dirIp, 'mint');
+  }
+};
+
+window.addEventListener('resize', () => requestAnimationFrame(() => { moveInd(); fitListRows(); fitChips(); }));
+document.fonts?.ready?.then(() => requestAnimationFrame(() => { moveInd(); fitListRows(); fitChips(); }));
+
+/* Usage card: pick which app's traffic to show */
+$('#appStat').addEventListener('click', (e) => { e.stopPropagation(); openAppPicker(); });
+$('#appStat').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAppPicker(); }
+});
+
+/* Author links open in the system browser */
+document.querySelectorAll('.fbtn').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const url = a.dataset.url;
+    if (url) call('dp_open_url', url).catch(() => {});
+  });
+});
+
+/* Boot gating */
+window.addEventListener('pywebviewready', boot);
+if (location.protocol.startsWith('http')) {
+  const poll = setInterval(() => {
+    if (STATE.BOOTED) { clearInterval(poll); return; }
+    if (getBridge()) { clearInterval(poll); boot(); }
+  }, 50);
+} else {
+  applyLang();
+}
+</script>
+</body>
+</html>
