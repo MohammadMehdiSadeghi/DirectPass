@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="ui/logo.png" width="112" alt="DirectPass logo">
+
 # DirectPass
 
 **Per-app split tunneling for Windows — pick an app and it skips the VPN.**
