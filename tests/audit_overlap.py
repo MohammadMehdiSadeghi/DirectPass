@@ -1,7 +1,10 @@
 import os
 import sys
+import tempfile
 import threading
 import time
+
+os.environ.setdefault("DP_CONFIG", os.path.join(tempfile.gettempdir(), "directpass_audit_config.json"))
 
 import webview
 

@@ -3,7 +3,11 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
+
+# Tests must never touch the user's real config.json
+os.environ.setdefault("DP_CONFIG", os.path.join(tempfile.gettempdir(), "directpass_test_config.json"))
 
 import webview
 

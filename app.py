@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 UI_DIR = os.path.join(ROOT, "ui")
 UI_HTML = os.path.join(UI_DIR, "index.html")
 ICO_PATH = os.path.join(UI_DIR, "icon.ico")
-CONFIG_PATH = os.path.join(ROOT, "config.json")
+CONFIG_PATH = os.environ.get("DP_CONFIG") or os.path.join(ROOT, "config.json")
 LOG_DIR = os.path.join(ROOT, "logs")
 UI_ERR_LOG = os.path.join(LOG_DIR, "ui-errors.log")
 ENGINE_EXE = os.path.join(ROOT, "engine", "bin", "Release", "net10.0-windows", "DirectPassEngine.exe")
@@ -591,7 +591,7 @@ def main():
         min_size=(540, 480),
         frameless=True,
         easy_drag=False,
-        background_color="#070d16",
+        background_color="#050b1c",
     )
     WINDOW[0] = win
     win.events.shown += on_shown
