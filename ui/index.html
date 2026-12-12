@@ -14,18 +14,18 @@
 @font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 
 :root {
-  --bg: #070d16;
-  --mint: #35c9ef;
-  --mint2: #1490c4;
-  --violet: #5aa8f0;
-  --violet2: #2f6fd0;
-  --blue: #7cc7ff;
+  --bg: #050b1c;
+  --mint: #4cc8e8;
+  --mint2: #1f7fa8;
+  --violet: #5f8fd0;
+  --violet2: #2b5ba8;
+  --blue: #7fc4ee;
   --amber: #8fa9c2;
   --rose: #6fa6d8;
   --t1: rgba(248,252,255,.96);
   --t2: rgba(214,230,244,.72);
   --t3: rgba(214,230,244,.46);
-  --glass: linear-gradient(155deg,rgba(214,236,255,.11),rgba(190,220,255,.028) 55%,rgba(214,236,255,.055));
+  --glass: linear-gradient(155deg,rgba(150,195,255,.11),rgba(120,170,240,.028) 55%,rgba(150,195,255,.055));
   --line: rgba(255,255,255,.10);
   --r-xl: 24px;
   --r-lg: 18px;
@@ -38,7 +38,7 @@
 html, body { height: 100%; width: 100%; }
 body {
   background: var(--bg);
-  background-image: radial-gradient(120% 95% at 50% -12%, #10263c 0%, #0a1524 46%, #060a11 100%);
+  background-image: radial-gradient(125% 100% at 50% -14%, #0b1f45 0%, #061029 48%, #04091d 100%);
   color: var(--t1);
   font-family: var(--font);
   overflow: hidden;
@@ -52,13 +52,13 @@ button { cursor: pointer; border: 0; background: none; }
 /* ---------- network blue: one hue family, a few tones ---------- */
 .aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .blob { position: absolute; border-radius: 50%; filter: blur(105px); mix-blend-mode: screen; transition: opacity 1.2s; }
-.b1 { width: 620px; height: 620px; left: -180px; top: -210px; background: #2563b0; opacity: .34; animation: float1 24s ease-in-out infinite; }
-.b2 { width: 600px; height: 600px; right: -180px; bottom: -220px; background: #2f9bd0; opacity: .24; animation: float2 28s ease-in-out infinite; }
-.b3 { width: 460px; height: 460px; left: 32%; top: 24%; background: #12507f; opacity: .22; animation: float3 32s ease-in-out infinite; }
-.b4 { width: 320px; height: 320px; right: 16%; top: -70px; background: #8fd8ff; opacity: .10; animation: float2 36s ease-in-out infinite reverse; }
+.b1 { width: 640px; height: 640px; left: -190px; top: -210px; background: #1a3f74; opacity: .42; animation: float1 24s ease-in-out infinite; }
+.b2 { width: 620px; height: 620px; right: -190px; bottom: -230px; background: #0a2c63; opacity: .34; animation: float2 28s ease-in-out infinite; }
+.b3 { width: 480px; height: 480px; left: 30%; top: 22%; background: #3080a6; opacity: .18; animation: float3 32s ease-in-out infinite; }
+.b4 { width: 320px; height: 320px; right: 14%; top: -70px; background: #8fd6f2; opacity: .10; animation: float2 36s ease-in-out infinite reverse; }
 .aurora::after {
   content: ""; position: absolute; inset: 0;
-  background: radial-gradient(130% 85% at 50% -18%, rgba(150,205,255,.10), rgba(150,205,255,0) 66%);
+  background: radial-gradient(130% 85% at 50% -18%, rgba(140,205,240,.10), rgba(140,205,240,0) 66%);
 }
 body.off .b2 { opacity: .16; }
 body.off .b1 { opacity: .26; }
