@@ -49,7 +49,8 @@ public static class SystemDiscovery
         "windscribe", "nordlynx", "tailscale", "zerotier", "radmin", "hamachi", "cisco",
         "anyconnect", "fortinet", "forticlient", "juniper", "pulse", "pan-gp", "globalprotect",
         "checkpoint", "softether", "expressvpn", "surfshark", "cyberghost", "tehvpn",
-        "outline", "amnezia", "psiphon", "pdanet", "kerio", "sstp", "l2tp", "pptp", "ikev2", "wan miniport"
+        "outline", "amnezia", "psiphon", "pdanet", "kerio", "sstp", "l2tp", "pptp", "ikev2", "wan miniport",
+        "hotspot shield", "hotspotshield", "anchorfree", "pango"
     };
 
     private static readonly string[] VirtualIgnoreKeywords =
@@ -266,6 +267,44 @@ public static class SystemDiscovery
             }
         }
 
+        // Hotspot Shield installs under a versioned folder, so probe for hsscp.exe
+        try
+        {
+            bool hasHotspot = vpns.Any(v => v.Name.Contains("Hotspot", StringComparison.OrdinalIgnoreCase) ||
+                                            string.Equals(v.RelatedApp, "Hotspot Shield", StringComparison.OrdinalIgnoreCase));
+            if (!hasHotspot)
+            {
+                foreach (var root in new[]
+                         {
+                             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                         })
+                {
+                    string hsDir = Path.Combine(root, "Hotspot Shield");
+                    if (!Directory.Exists(hsDir)) continue;
+                    string? exe = Directory.GetFiles(hsDir, "hsscp.exe", SearchOption.AllDirectories).FirstOrDefault();
+                    if (exe == null) continue;
+                    bool running = Process.GetProcessesByName("hsscp").Length > 0;
+                    vpns.Add(new NetworkAdapterInfo(
+                        Id: "app:hotspot shield",
+                        Name: "Hotspot Shield",
+                        Description: Path.GetFileName(exe),
+                        Kind: "vpn_app",
+                        IfIndex: 0,
+                        IpAddress: "",
+                        Gateway: "",
+                        DnsServers: "",
+                        IsUp: running,
+                        HasDefaultRoute: false,
+                        ProxyPort: null,
+                        RelatedApp: "Hotspot Shield"
+                    ));
+                    break;
+                }
+            }
+        }
+        catch { }
+
         vpns = vpns
             .OrderByDescending(v => v.IsUp)
             .ThenByDescending(v => v.HasDefaultRoute)
@@ -285,6 +324,7 @@ public static class SystemDiscovery
         if (descLower.Contains("proton")) return "ProtonVPN";
         if (descLower.Contains("mullvad")) return "Mullvad";
         if (descLower.Contains("tailscale")) return "Tailscale";
+        if (descLower.Contains("hotspot") || descLower.Contains("anchorfree") || descLower.Contains("pango")) return "Hotspot Shield";
         return null;
     }
 

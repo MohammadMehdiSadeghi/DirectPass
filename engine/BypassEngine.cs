@@ -31,6 +31,34 @@ public sealed class BypassEngine : IDisposable
     private readonly ConcurrentDictionary<ushort, UdpSession> _udpSessions = new();
     private readonly ConcurrentDictionary<string, AppTrafficStat> _appStats = new(StringComparer.OrdinalIgnoreCase);
 
+    // Packet-level DNS NAT. Some VPNs (Hotspot Shield) install a socket-level firewall that
+    // blocks port 53 from the physical adapter, and hand out a CGNAT/TAP DNS address that is
+    // unreachable outside the tunnel. Relaying DNS through a normal socket therefore fails.
+    // Instead we rewrite DNS packets at the WinDivert IP layer so they never pass through the
+    // VPN's socket filter, and translate the replies back.
+    private const ushort DnsNatPortMin = 35000;
+    private const ushort DnsNatPortMax = 39999;
+    private readonly object _dnsNatLock = new();
+    private readonly Dictionary<ushort, DnsNatEntry> _dnsNatOutUdp = new();
+    private readonly Dictionary<ushort, DnsNatEntry> _dnsNatOutTcp = new();
+    private readonly Dictionary<ushort, DnsNatEntry> _dnsNatIn = new();
+    private int _dnsNatCursor = DnsNatPortMin + Random.Shared.Next(0, DnsNatPortMax - DnsNatPortMin + 1);
+
+    private sealed class DnsNatEntry
+    {
+        public byte Proto;
+        public uint OrigSrcIp;
+        public ushort OrigSrcPort;
+        public uint OrigDstIp;
+        public ushort OrigDstPort;
+        public uint OrigIfIdx;
+        public uint OrigSubIfIdx;
+        public ushort NatSrcPort;
+        public uint TargetDnsIp;
+        public long LastActiveTicks;
+        public string ExePath = "";
+    }
+
     private long _connSeq = 0;
     private long _totalBytesBypassed = 0;
     private long _totalConnectionsBypassed = 0;
@@ -253,7 +281,8 @@ public sealed class BypassEngine : IDisposable
             }
         }
         string loopCond = string.Join(" or ", loopPorts.Select(pp => $"tcp.DstPort == {pp} or tcp.SrcPort == {pp}"));
-        string netFilter = $"ip and (tcp or udp) and ((outbound and !loopback) or (loopback and tcp and ({loopCond})))";
+        string dnsReplyCond = $"(inbound and ((udp and udp.DstPort >= {DnsNatPortMin} and udp.DstPort <= {DnsNatPortMax}) or (tcp and tcp.DstPort >= {DnsNatPortMin} and tcp.DstPort <= {DnsNatPortMax})))";
+        string netFilter = $"ip and (tcp or udp) and ((outbound and !loopback) or (loopback and tcp and ({loopCond})) or {dnsReplyCond})";
         _hNet = WinDivertOpen(netFilter, WINDIVERT_LAYER_NETWORK, 0, 0);
         if (_hNet == IntPtr.Zero || _hNet == new IntPtr(-1))
         {
@@ -289,6 +318,12 @@ public sealed class BypassEngine : IDisposable
         foreach (var s in _udpSessions.Values) s.Dispose();
         _udpSessions.Clear();
         _nat.Clear();
+        lock (_dnsNatLock)
+        {
+            _dnsNatOutUdp.Clear();
+            _dnsNatOutTcp.Clear();
+            _dnsNatIn.Clear();
+        }
     }
 
     private (string ExePath, bool Bypassed) CheckPid(uint pid)
@@ -315,6 +350,7 @@ public sealed class BypassEngine : IDisposable
         if (b0 == 172 && b1 >= 16 && b1 <= 31) return true;
         if (b0 == 192 && b1 == 168) return true;
         if (b0 == 169 && b1 == 254) return true;
+        if (b0 == 100 && b1 >= 64 && b1 <= 127) return true; // RFC 6598 CGNAT (TAP/TUN tunnel subnets, e.g. Hotspot Shield)
         if (b0 >= 224) return true; // multicast/broadcast
         return false;
     }
@@ -384,6 +420,13 @@ public sealed class BypassEngine : IDisposable
                 ushort srcPort = ReadUInt16Big(p + ihl);
                 ushort dstPort = ReadUInt16Big(p + ihl + 2);
 
+                // 0. Inbound reply for a DNS query we NATed to the physical DNS server
+                if (!addr.Outbound && !addr.Loopback && dstPort >= DnsNatPortMin && dstPort <= DnsNatPortMax && (proto == 6 || proto == 17))
+                {
+                    if (TryHandleDnsNatReply(p, len, ihl, proto, srcPort, dstIp, dstPort, ref addr))
+                        continue;
+                }
+
                 if (proto == 6 && len >= ihl + 20) // TCP
                 {
                     // 1. Reply from our local proxy back to client
@@ -435,6 +478,11 @@ public sealed class BypassEngine : IDisposable
                             }
                             if (bypassed)
                             {
+                                // DNS over TCP: NAT at packet level (some VPN firewalls block port 53 sockets from the physical adapter)
+                                if (dstPort == 53 && !addr.Loopback && ShouldBypassInterface(addr.IfIdx) &&
+                                    TryNatDnsQuery(p, len, ihl, 6, srcIp, srcPort, dstIp, dstPort, ref addr, exePath))
+                                    continue;
+
                                 bool isLocalProxyTarget = addr.Loopback && dstIp == 0x7F000001 &&
                                                           (_vpnMode == "auto" || _vpnMode == "proxy") &&
                                                           _proxyPorts.Contains(dstPort);
@@ -486,6 +534,9 @@ public sealed class BypassEngine : IDisposable
                         if (bypassed && ShouldBypassInterface(addr.IfIdx))
                         {
                             bool isDns = dstPort == 53;
+                            // DNS: NAT at packet level so the VPN's socket firewall never sees it
+                            if (isDns && TryNatDnsQuery(p, len, ihl, 17, srcIp, srcPort, dstIp, dstPort, ref addr, exePath))
+                                continue;
                             if (isDns || !IsPrivateOrLan(dstIp))
                             {
                                 HandleOutboundUdp(p, len, ihl, srcIp, srcPort, dstIp, dstPort, addr.IfIdx, addr.SubIfIdx, exePath, isDns);
@@ -496,6 +547,139 @@ public sealed class BypassEngine : IDisposable
                 }
 
                 WinDivertSend(_hNet, p, len, out _, ref addr);
+            }
+        }
+    }
+
+    private ushort AllocateDnsNatPortLocked()
+    {
+        int count = DnsNatPortMax - DnsNatPortMin + 1;
+        for (int i = 0; i < count; i++)
+        {
+            int offset = ((_dnsNatCursor - DnsNatPortMin) + i) % count;
+            ushort candidate = (ushort)(DnsNatPortMin + offset);
+            if (!_dnsNatIn.ContainsKey(candidate))
+            {
+                _dnsNatCursor = DnsNatPortMin + ((offset + 1) % count);
+                return candidate;
+            }
+        }
+        return 0;
+    }
+
+    /// <summary>
+    /// Rewrites an outbound DNS query (UDP/TCP port 53) from a bypassed app so it leaves through
+    /// the physical adapter as a raw IP packet, bypassing any socket-level firewall the VPN
+    /// installed (Hotspot Shield's DNS leak protection blocks port 53 from non-VPN sockets).
+    /// </summary>
+    private unsafe bool TryNatDnsQuery(
+        byte* p, uint len, int ihl, byte proto,
+        uint srcIp, ushort srcPort, uint dstIp, ushort dstPort,
+        ref WINDIVERT_ADDRESS addr, string exePath)
+    {
+        if (dstPort != 53 || len < (uint)(ihl + 8)) return false;
+
+        uint physIp = IpToUInt32Big(_physicalIp);
+        if (physIp == 0 || _physicalIfIndex <= 0) return false;
+
+        // TAP/TUN DNS servers often live on private/CGNAT/fake addresses that are only valid
+        // inside the tunnel, so resolve through the physical adapter's DNS instead.
+        IPAddress targetAddr = (IsPrivateOrLan(dstIp) || IsFakeIp(dstIp))
+            ? _physicalDns
+            : UInt32BigToIp(dstIp);
+        uint targetIp = IpToUInt32Big(targetAddr);
+        if (targetIp == 0) return false;
+
+        DnsNatEntry? entry;
+        lock (_dnsNatLock)
+        {
+            var outMap = proto == 17 ? _dnsNatOutUdp : _dnsNatOutTcp;
+            if (!outMap.TryGetValue(srcPort, out entry))
+            {
+                ushort natPort = AllocateDnsNatPortLocked();
+                if (natPort == 0) return false;
+                entry = new DnsNatEntry
+                {
+                    Proto = proto,
+                    OrigSrcPort = srcPort,
+                    NatSrcPort = natPort,
+                };
+                outMap[srcPort] = entry;
+                _dnsNatIn[natPort] = entry;
+            }
+            entry.OrigSrcIp = srcIp;
+            entry.OrigDstIp = dstIp;
+            entry.OrigDstPort = dstPort;
+            entry.OrigIfIdx = addr.IfIdx;
+            entry.OrigSubIfIdx = addr.SubIfIdx;
+            entry.TargetDnsIp = targetIp;
+            entry.ExePath = exePath;
+            entry.LastActiveTicks = Environment.TickCount64;
+        }
+
+        WriteUInt32Big(p + 12, physIp);
+        WriteUInt32Big(p + 16, targetIp);
+        WriteUInt16Big(p + ihl, entry.NatSrcPort);
+        WriteUInt16Big(p + ihl + 2, 53);
+        addr.Outbound = true;
+        addr.Loopback = false;
+        addr.IfIdx = (uint)_physicalIfIndex;
+        addr.SubIfIdx = 0;
+        WinDivertHelperCalcChecksums(p, len, ref addr, 0);
+        WinDivertSend(_hNet, p, len, out _, ref addr);
+        RecordBytes(exePath, (int)Math.Max(0, len - (uint)ihl), false);
+        return true;
+    }
+
+    /// <summary>Rewrites an inbound DNS reply so it appears to come from the server the app queried, on the VPN interface.</summary>
+    private unsafe bool TryHandleDnsNatReply(
+        byte* p, uint len, int ihl, byte proto,
+        ushort srcPort, uint dstIp, ushort dstPort,
+        ref WINDIVERT_ADDRESS addr)
+    {
+        if (srcPort != 53) return false;
+
+        DnsNatEntry? entry;
+        lock (_dnsNatLock)
+        {
+            if (!_dnsNatIn.TryGetValue(dstPort, out entry) || entry.Proto != proto) return false;
+            if (dstIp != IpToUInt32Big(_physicalIp)) return false;
+            entry.LastActiveTicks = Environment.TickCount64;
+        }
+
+        WriteUInt32Big(p + 12, entry.OrigDstIp);
+        WriteUInt16Big(p + ihl, entry.OrigDstPort);
+        WriteUInt32Big(p + 16, entry.OrigSrcIp);
+        WriteUInt16Big(p + ihl + 2, entry.OrigSrcPort);
+        addr.Outbound = false;
+        addr.Loopback = false;
+        addr.IfIdx = entry.OrigIfIdx;
+        addr.SubIfIdx = entry.OrigSubIfIdx;
+        WinDivertHelperCalcChecksums(p, len, ref addr, 0);
+        WinDivertSend(_hNet, p, len, out _, ref addr);
+        RecordBytes(entry.ExePath, (int)Math.Max(0, len - (uint)ihl), false);
+        return true;
+    }
+
+    private void CleanupDnsNat()
+    {
+        long now = Environment.TickCount64;
+        lock (_dnsNatLock)
+        {
+            List<ushort>? dead = null;
+            foreach (var kv in _dnsNatIn)
+            {
+                if (now - kv.Value.LastActiveTicks > 120000)
+                    (dead ??= new List<ushort>()).Add(kv.Key);
+            }
+            if (dead == null) return;
+            foreach (ushort natPort in dead)
+            {
+                if (!_dnsNatIn.TryGetValue(natPort, out var e)) continue;
+                _dnsNatIn.Remove(natPort);
+                var outMap = e.Proto == 17 ? _dnsNatOutUdp : _dnsNatOutTcp;
+                if (outMap.TryGetValue(e.OrigSrcPort, out var cur) && ReferenceEquals(cur, e))
+                    outMap.Remove(e.OrigSrcPort);
             }
         }
     }
@@ -882,6 +1066,7 @@ public sealed class BypassEngine : IDisposable
                         if (_udpSessions.TryRemove(kv.Key, out var s)) s.Dispose();
                     }
                 }
+                CleanupDnsNat();
                 if (_pidCache.Count > 1000) _pidCache.Clear();
             }
             catch { break; }
