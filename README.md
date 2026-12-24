@@ -130,7 +130,7 @@ python tests\test_gui.py       :: UI checks, live IP panel, JS error guard
 
 ## Author
 
-**Mohammad Mehdi Sadeghi** — Frontend Developer
+**Mohammad Mehdi Sadeghi** — Full-Stack Developer
 
 [![GitHub](https://img.shields.io/badge/GitHub-MohammadMehdiSadeghi-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/MohammadMehdiSadeghi)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-mohammad--mehdi--sadeghi-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mohammad-mehdi-sadeghi/)
@@ -205,7 +205,7 @@ python tests\test_gui.py       :: بررسی‌های رابط کاربری، پ
 
 ### نویسنده
 
-**محمد مهدی صادقی** — توسعه‌دهنده فرانت‌اند
+**محمد مهدی صادقی** — توسعه‌دهنده فول‌استک
 
 - [GitHub](https://github.com/MohammadMehdiSadeghi)
 - [LinkedIn](https://www.linkedin.com/in/mohammad-mehdi-sadeghi/)
