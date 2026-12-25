@@ -932,7 +932,10 @@ function renderNetworks() {
       const col = v.kind === 'system_proxy' ? 'var(--blue)' : (v.name.toLowerCase().includes('sing') || v.name.toLowerCase().includes('hiddify') ? 'var(--rose)' : 'var(--violet)');
       const st = v.isUp ? T('connected') : T('disconnected');
       const addr = v.ipAddress ? ` · ${v.ipAddress}` : (v.proxyPort ? ` · 127.0.0.1:${v.proxyPort}` : '');
-      return { val: v.id, n: v.name, s: `${v.description} · ${st}${addr}`, c: col };
+      const desc = (v.relatedApp && !(v.description || '').toLowerCase().includes(v.relatedApp.toLowerCase()))
+        ? `${v.relatedApp} · ${v.description}`
+        : v.description;
+      return { val: v.id, n: v.name, s: `${desc} · ${st}${addr}`, c: col };
     })
   ];
 
@@ -959,6 +962,7 @@ function renderNetworks() {
     { label: 'Hiddify', key: 'hiddify|sing' },
     { label: 'v2rayN', key: 'xray|v2ray' },
     { label: 'TehVPN', key: 'tehvpn' },
+    { label: 'Hotspot Shield', key: 'hotspot|hssstore|hss store|anchorfree|pango|catapult' },
     { label: T('proxy'), key: 'proxy|10808' },
   ];
   const chipBox = $('#vpnChips');

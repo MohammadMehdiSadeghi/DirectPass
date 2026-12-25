@@ -346,7 +346,8 @@ class Api:
             payload = build_engine_payload(cfg, nets)
             if_idx = payload.get("physicalIfIndex", 0)
             ip = payload.get("physicalIp", "")
-            qs = urllib.parse.urlencode({"ifIdx": str(if_idx), "ip": ip})
+            dns = payload.get("physicalDns", "")
+            qs = urllib.parse.urlencode({"ifIdx": str(if_idx), "ip": ip, "dns": dns})
             return ENGINE.request(f"/test-ip?{qs}", timeout=12.0)
         except Exception as e:
             return {"ok": False, "error": str(e)}

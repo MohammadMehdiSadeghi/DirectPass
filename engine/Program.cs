@@ -148,9 +148,13 @@ internal static class Program
         {
             int.TryParse(ctx.Request.QueryString["ifIdx"], out int physIf);
             string physIpStr = ctx.Request.QueryString["ip"] ?? "";
-            var vpnTask = FetchPublicIpAsync(null, null);
+            string physDnsStr = ctx.Request.QueryString["dns"] ?? "";
+            IPAddress? physDns = IPAddress.TryParse(physDnsStr, out var parsedDns) && SystemDiscovery.IsUsablePhysicalDns(parsedDns)
+                ? parsedDns
+                : null;
+            var vpnTask = PublicIpResolver.FetchPublicIpAsync(null, null, null);
             var directTask = (physIf > 0 && IPAddress.TryParse(physIpStr, out var pip))
-                ? FetchPublicIpAsync(physIf, pip)
+                ? PublicIpResolver.FetchPublicIpAsync(physIf, pip, physDns)
                 : Task.FromResult<(string Ip, string? Error)>(("N/A", "No physical interface"));
             await Task.WhenAll(vpnTask, directTask);
             var v = await vpnTask;
@@ -172,44 +176,6 @@ internal static class Program
         }
 
         await WriteJson(ctx.Response, 404, new { ok = false, error = "Not found" });
-    }
-
-    private static async Task<(string Ip, string? Error)> FetchPublicIpAsync(int? bindIfIdx, IPAddress? bindIp)
-    {
-        try
-        {
-            using var cts = new CancellationTokenSource(5000);
-            var addrs = await Dns.GetHostAddressesAsync("ifconfig.io", cts.Token);
-            var ip4 = addrs.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork);
-            if (ip4 == null) return ("", "DNS failed");
-
-            using var sock = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            if (bindIfIdx.HasValue && bindIp != null)
-            {
-                uint ifNet = (uint)IPAddress.HostToNetworkOrder(bindIfIdx.Value);
-                sock.SetSocketOption(SocketOptionLevel.IP, (SocketOptionName)31, BitConverter.GetBytes(ifNet));
-                sock.Bind(new IPEndPoint(bindIp, 0));
-            }
-            await sock.ConnectAsync(new IPEndPoint(ip4, 80), cts.Token);
-            byte[] req = Encoding.ASCII.GetBytes("GET /ip HTTP/1.1\r\nHost: ifconfig.io\r\nUser-Agent: curl/8.0\r\nConnection: close\r\n\r\n");
-            await sock.SendAsync(req, cts.Token);
-            var ms = new MemoryStream();
-            var buf = new byte[4096];
-            while (true)
-            {
-                int n = await sock.ReceiveAsync(buf, cts.Token);
-                if (n <= 0) break;
-                ms.Write(buf, 0, n);
-            }
-            string raw = Encoding.UTF8.GetString(ms.ToArray());
-            int idx = raw.IndexOf("\r\n\r\n", StringComparison.Ordinal);
-            string body = idx >= 0 ? raw[(idx + 4)..].Trim() : raw.Trim();
-            return (body.Split('\n')[0].Trim(), null);
-        }
-        catch (Exception ex)
-        {
-            return ("", ex.Message);
-        }
     }
 
     private static async Task WriteJson(HttpListenerResponse resp, int status, object data)

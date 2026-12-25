@@ -9,6 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DirectPassEngine.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="native\WinDivert.dll" Link="WinDivert.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="native\WinDivert64.sys" Link="WinDivert64.sys" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

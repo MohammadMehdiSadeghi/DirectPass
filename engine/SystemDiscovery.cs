@@ -50,8 +50,13 @@ public static class SystemDiscovery
         "anyconnect", "fortinet", "forticlient", "juniper", "pulse", "pan-gp", "globalprotect",
         "checkpoint", "softether", "expressvpn", "surfshark", "cyberghost", "tehvpn",
         "outline", "amnezia", "psiphon", "pdanet", "kerio", "sstp", "l2tp", "pptp", "ikev2", "wan miniport",
-        "hotspot shield", "hotspotshield", "anchorfree", "pango"
+        "hotspot shield", "hotspotshield", "hotspot", "anchorfree", "pango", "hssstore", "hss store",
+        "hssadapter", "catapult", "hydravpn"
     };
+
+    private static readonly Regex HotspotNameRegex = new(
+        @"(hotspot\s*shield|hotspotshield|hotspot|anchorfree|pango|hssstore|hss\s+store|hssadapter|catapult|hydravpn|\bhss[-_ ]?\d*\b)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly string[] VirtualIgnoreKeywords =
     {
@@ -122,9 +127,7 @@ public static class SystemDiscovery
             bool isUp = nic.OperationalStatus == OperationalStatus.Up;
             bool hasDefaultRoute = ifIdx != 0 && defaultRouteIfs.Contains(ifIdx);
 
-            bool isVpn = nic.NetworkInterfaceType == NetworkInterfaceType.Ppp ||
-                         nic.NetworkInterfaceType == NetworkInterfaceType.Tunnel ||
-                         VpnAdapterKeywords.Any(k => combined.Contains(k));
+            bool isVpn = IsVpnAdapter(nic.Name, nic.Description, nic.NetworkInterfaceType);
 
             if (isVpn)
             {
@@ -267,11 +270,35 @@ public static class SystemDiscovery
             }
         }
 
-        // Hotspot Shield installs under a versioned folder, so probe for hsscp.exe
+        // Hotspot Shield: desktop installs under a versioned folder (hsscp.exe),
+        // while the Microsoft Store app runs as Hss.Store.Client.exe (adapter: HssStore N).
         try
         {
-            bool hasHotspot = vpns.Any(v => v.Name.Contains("Hotspot", StringComparison.OrdinalIgnoreCase) ||
+            bool hasHotspot = vpns.Any(v => IsHotspotShieldName(v.Name) ||
+                                            IsHotspotShieldName(v.Description) ||
                                             string.Equals(v.RelatedApp, "Hotspot Shield", StringComparison.OrdinalIgnoreCase));
+            if (!hasHotspot)
+            {
+                bool storeRunning = Process.GetProcessesByName("Hss.Store.Client").Length > 0;
+                if (storeRunning)
+                {
+                    vpns.Add(new NetworkAdapterInfo(
+                        Id: "app:hotspot shield",
+                        Name: "Hotspot Shield",
+                        Description: "Hss.Store.Client.exe",
+                        Kind: "vpn_app",
+                        IfIndex: 0,
+                        IpAddress: "",
+                        Gateway: "",
+                        DnsServers: "",
+                        IsUp: true,
+                        HasDefaultRoute: false,
+                        ProxyPort: null,
+                        RelatedApp: "Hotspot Shield"
+                    ));
+                    hasHotspot = true;
+                }
+            }
             if (!hasHotspot)
             {
                 foreach (var root in new[]
@@ -314,7 +341,34 @@ public static class SystemDiscovery
         return (physicals, vpns);
     }
 
-    private static string? GuessVpnAppName(string descLower)
+    internal static bool IsHotspotShieldName(string? text)
+    {
+        return !string.IsNullOrWhiteSpace(text) && HotspotNameRegex.IsMatch(text);
+    }
+
+    internal static bool IsVpnAdapter(string name, string description, NetworkInterfaceType type)
+    {
+        if (type == NetworkInterfaceType.Ppp || type == NetworkInterfaceType.Tunnel)
+            return true;
+        string combined = $"{name} {description}".ToLowerInvariant();
+        return VpnAdapterKeywords.Any(k => combined.Contains(k)) || IsHotspotShieldName(combined);
+    }
+
+    internal static bool IsUsablePhysicalDns(IPAddress? ip)
+    {
+        if (ip == null || ip.AddressFamily != AddressFamily.InterNetwork)
+            return false;
+        var b = ip.GetAddressBytes();
+        if (b[0] == 0) return false;                               // 0.0.0.0/8
+        if (b[0] == 127) return false;                             // loopback
+        if (b[0] == 169 && b[1] == 254) return false;              // link-local
+        if (b[0] == 100 && b[1] >= 64 && b[1] <= 127) return false;// RFC 6598 CGNAT (tunnel-only)
+        if (b[0] == 198 && (b[1] == 18 || b[1] == 19)) return false;// FakeIP (tunnel-only)
+        if (b[0] >= 224) return false;                             // multicast/broadcast
+        return true;
+    }
+
+    internal static string? GuessVpnAppName(string descLower)
     {
         if (descLower.Contains("openvpn")) return "OpenVPN Connect";
         if (descLower.Contains("wireguard")) return "WireGuard";
@@ -324,7 +378,7 @@ public static class SystemDiscovery
         if (descLower.Contains("proton")) return "ProtonVPN";
         if (descLower.Contains("mullvad")) return "Mullvad";
         if (descLower.Contains("tailscale")) return "Tailscale";
-        if (descLower.Contains("hotspot") || descLower.Contains("anchorfree") || descLower.Contains("pango")) return "Hotspot Shield";
+        if (IsHotspotShieldName(descLower)) return "Hotspot Shield";
         return null;
     }
 

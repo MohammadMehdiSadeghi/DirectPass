@@ -133,7 +133,9 @@ public sealed class BypassEngine : IDisposable
         {
             _physicalIfIndex = physicalIfIndex;
             _physicalIp = IPAddress.TryParse(physicalIp, out var ip) ? ip : IPAddress.Any;
-            _physicalDns = IPAddress.TryParse(physicalDns, out var dns) ? dns : IPAddress.Parse("1.1.1.1");
+            _physicalDns = (IPAddress.TryParse(physicalDns, out var dns) && SystemDiscovery.IsUsablePhysicalDns(dns))
+                ? dns
+                : IPAddress.Parse("1.1.1.1");
             _vpnMode = vpnMode;
             _selectedVpnIfIndex = selectedVpnIfIndex;
             _proxyPorts = new HashSet<int>(proxyPorts.Where(p => p > 0));
@@ -341,7 +343,7 @@ public sealed class BypassEngine : IDisposable
         return res;
     }
 
-    private static bool IsPrivateOrLan(uint ip)
+    internal static bool IsPrivateOrLan(uint ip)
     {
         byte b0 = (byte)(ip >> 24);
         byte b1 = (byte)(ip >> 16);
@@ -355,7 +357,7 @@ public sealed class BypassEngine : IDisposable
         return false;
     }
 
-    private static bool IsFakeIp(uint ip)
+    internal static bool IsFakeIp(uint ip)
     {
         byte b0 = (byte)(ip >> 24);
         byte b1 = (byte)(ip >> 16);
